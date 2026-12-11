@@ -271,7 +271,7 @@
       <div class="flex items-center justify-between pb-4 border-b border-slate-100">
         <div>
           <h3 class="text-xl font-extrabold text-slate-900">Suggest a Place</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Add venue/food photos, budget tier in ₱, and a required short description.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Add venue/food photos, budget tier in ₱, and an optional short description.</p>
         </div>
         <button type="button" onclick="closePlaceModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -324,20 +324,20 @@
         </div>
 
         <!-- Mandatory Short Description -->
+        <!-- Optional Short Description -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label for="placeDescInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Short Description <span class="text-rose-500">*</span>
+              Short Description <span class="text-slate-400 font-normal normal-case">(Optional)</span>
             </label>
             <span id="placeDescCount" class="text-[11px] text-slate-400">0 / 240</span>
           </div>
           <textarea
             id="placeDescInput"
             rows="3"
-            required
             maxlength="240"
             oninput="updateDescCounter()"
-            placeholder="Write a short description of the food, seating, parking, or why it's great for this event..."
+            placeholder="Optional: add a short note about the food, seating, parking, or why it's great for this event..."
             class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500"
           ></textarea>
         </div>
@@ -1177,9 +1177,9 @@
       const description = normalizeName(document.getElementById("placeDescInput").value);
       const errEl = document.getElementById("placeFormError");
 
-      // Mandatory short description validation
-      if (!name || !description) {
-        errEl.textContent = "Place name and short description are both required.";
+      // Optional short description validation (only place name is required)
+      if (!name) {
+        errEl.textContent = "Place name is required.";
         errEl.classList.remove("hidden");
         return;
       }
