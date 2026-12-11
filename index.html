@@ -1192,7 +1192,7 @@
         description,
         photos: [...draftPhotos],
         suggestedBy: voter,
-        votes: [nameKey(voter)],
+        votes: [],
         createdAt: Date.now()
       };
 
@@ -1200,7 +1200,7 @@
       await persistState();
       closePlaceModal();
       renderAll();
-      showToast(`Added "${name}" and counted your vote.`);
+      showToast(`Added "${name}" to the place suggestions.`);
     }
 
     async function togglePlaceVote(placeId) {
