@@ -65,9 +65,8 @@
         </div>
       </div>
 
-      <!-- Right Controls: 1-to-1 Voter Name Input, Delete Lock Toggle & Share -->
+      <!-- Right Controls: Voter Name Input, Delete Lock Toggle, Share & Room Switcher -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <!-- 1-to-1 Voter Name Input (No switching into other registered names) -->
         <div class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200/70 transition rounded-full pl-1.5 pr-3 py-1 border border-slate-200/80">
           <div id="voterAvatar" class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
             ?
@@ -90,7 +89,7 @@
           id="deleteLockBtn"
           type="button"
           onclick="handleDeleteLockClick()"
-          title="Unlock or lock delete actions with organizer password"
+          title="Unlock or lock organizer controls with password"
           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-200"
         >
           <i id="deleteLockIcon" data-lucide="lock" class="w-4 h-4 text-amber-600"></i>
@@ -118,6 +117,18 @@
         >
           <i data-lucide="link-2" class="w-4 h-4"></i>
           <span class="hidden lg:inline">Copy Room Link</span>
+        </button>
+
+        <!-- Password-Protected Room Switcher / Create New Room Button -->
+        <button
+          id="roomSwitchBtn"
+          type="button"
+          onclick="openRoomSwitcherWithAuth()"
+          title="Switch or create a new poll room (Organizer Password Protected)"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 transition cursor-pointer"
+        >
+          <i data-lucide="folder-git-2" class="w-4 h-4 text-emerald-600"></i>
+          <span class="hidden xl:inline">Switch / New Room</span>
         </button>
       </div>
     </div>
@@ -192,6 +203,23 @@
           </div>
         </div>
       </div>
+
+      <!-- Participants Roster Bar + Organizer 4-Digit PIN Reset -->
+      <div class="mt-5 pt-5 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+              <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i>
+              Participants Roster
+            </span>
+            <span class="text-[11px] text-slate-400">• Shows place & schedule vote status</span>
+          </div>
+          <span id="rosterPinResetHint" class="text-[11px] text-slate-400">
+            Unlock organizer mode to reset a forgotten 4-digit PIN
+          </span>
+        </div>
+        <div id="participantsRosterBar" class="flex flex-wrap items-center gap-2"></div>
+      </div>
     </section>
 
     <!-- SECTION 1: PLACES & DINNER VENUES -->
@@ -202,7 +230,7 @@
             <i data-lucide="map-pin" class="w-5 h-5 text-orange-500"></i>
             Places & Food Suggestions
           </h2>
-          <p class="text-sm text-slate-500">Upload multiple venue or food photos, add short description, and vote.</p>
+          <p class="text-sm text-slate-500">Upload multiple venue or food photos, add an optional short description, and vote.</p>
         </div>
 
         <div class="flex items-center gap-2.5 self-start sm:self-auto">
@@ -261,17 +289,17 @@
   <footer class="border-t border-slate-200/80 bg-white mt-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
       <span>GatherVote • Event, Place & Meal Scheduling Portal</span>
-      <span>1-to-1 Voter Names • Peso (₱) Budget Tiers • Password-Protected Delete</span>
+      <span>4-Digit Voter PINs • Peso (₱) Budget Tiers • Password-Protected Organizer Controls</span>
     </div>
   </footer>
 
-  <!-- MODAL 1: SUGGEST A PLACE (Multi-Photo Upload/URL + Mandatory Short Description) -->
+  <!-- MODAL 1: SUGGEST / EDIT A PLACE -->
   <div id="placeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
     <div class="modal-animate bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-auto">
       <div class="flex items-center justify-between pb-4 border-b border-slate-100">
         <div>
-          <h3 class="text-xl font-extrabold text-slate-900">Suggest a Place</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Add venue/food photos, budget tier in ₱, and an optional short description.</p>
+          <h3 id="placeModalTitle" class="text-xl font-extrabold text-slate-900">Suggest a Place</h3>
+          <p id="placeModalSubtitle" class="text-xs text-slate-500 mt-0.5">Add venue/food photos, budget tier in ₱, and an optional short description.</p>
         </div>
         <button type="button" onclick="closePlaceModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -323,7 +351,6 @@
           </div>
         </div>
 
-        <!-- Mandatory Short Description -->
         <!-- Optional Short Description -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
@@ -348,7 +375,6 @@
             Venue or Food Photos (Multiple Upload / Image URLs)
           </label>
 
-          <!-- Dropzone for Multiple Files -->
           <label
             for="placePhotoFiles"
             class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-orange-400 bg-slate-50/80 hover:bg-orange-50/40 rounded-2xl p-4 text-center cursor-pointer transition"
@@ -366,7 +392,6 @@
             />
           </label>
 
-          <!-- Add Image URL Row -->
           <div class="flex gap-2">
             <input
               id="placePhotoUrlInput"
@@ -383,7 +408,6 @@
             </button>
           </div>
 
-          <!-- Draft Photo Thumbnails -->
           <div id="draftPhotosContainer" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-1"></div>
         </div>
 
@@ -398,6 +422,7 @@
             Cancel
           </button>
           <button
+            id="placeSubmitBtn"
             type="submit"
             class="px-5 py-2.5 rounded-xl text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition cursor-pointer"
           >
@@ -528,7 +553,7 @@
     </div>
   </div>
 
-  <!-- MODAL 4: ORGANIZER DELETE PASSWORD MODAL (No exposed default password) -->
+  <!-- MODAL 4: ORGANIZER PASSWORD MODAL -->
   <div id="deleteAuthModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="modal-animate bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
@@ -537,8 +562,8 @@
             <i data-lucide="shield-check" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 id="deleteAuthTitle" class="text-lg font-extrabold text-slate-900">Organizer Delete Password</h3>
-            <p id="deleteAuthSubtitle" class="text-xs text-slate-500">Protected delete access</p>
+            <h3 id="deleteAuthTitle" class="text-lg font-extrabold text-slate-900">Organizer Password</h3>
+            <p id="deleteAuthSubtitle" class="text-xs text-slate-500">Protected organizer controls</p>
           </div>
         </div>
         <button type="button" onclick="closeDeleteAuthModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
@@ -569,7 +594,7 @@
             Cancel
           </button>
           <button id="deleteAuthSubmitBtn" type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer">
-            Unlock Delete
+            Unlock
           </button>
         </div>
       </form>
@@ -598,13 +623,154 @@
     </div>
   </div>
 
+  <!-- MODAL 6: PERSONAL 4-DIGIT VOTER PIN -->
+  <div id="voterPinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="modal-animate bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="voterPinTitle" class="text-base font-extrabold text-slate-900">Personal 4-Digit PIN</h3>
+            <p id="voterPinSubtitle" class="text-xs text-slate-500">Use your name across phone & laptop</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeVoterPinModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleVoterPinSubmit(event)" class="mt-4 space-y-4">
+        <div>
+          <label for="voterPinInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            4-Digit PIN for <span id="voterPinTargetName" class="text-indigo-600"></span>
+          </label>
+          <input
+            id="voterPinInput"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]{4}"
+            maxlength="4"
+            required
+            placeholder="••••"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-center text-xl tracking-[0.5em] font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+          />
+          <p id="voterPinHint" class="text-[11px] text-slate-500 mt-1.5"></p>
+        </div>
+
+        <div id="voterPinError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2"></div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeVoterPinModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            Cancel
+          </button>
+          <button id="voterPinSubmitBtn" type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+            Confirm PIN
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 7: VOTER BREAKDOWN MODAL -->
+  <div id="voterBreakdownModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" onclick="closeVoterBreakdownModal()">
+    <div class="modal-animate bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="min-w-0 pr-2">
+          <span id="breakdownCategoryBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+            Vote Breakdown
+          </span>
+          <h3 id="breakdownTitle" class="text-lg font-extrabold text-slate-900 truncate mt-1">Option Name</h3>
+          <p id="breakdownSubtitle" class="text-xs text-slate-500">0 votes cast</p>
+        </div>
+        <button type="button" onclick="closeVoterBreakdownModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="breakdownVotersList" class="mt-4 max-h-72 overflow-y-auto space-y-2"></div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeVoterBreakdownModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: ORGANIZER ROOM SWITCHER / CREATE NEW POLL ROOM -->
+  <div id="roomSwitcherModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="modal-animate bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="folder-git-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Switch / Create Poll Room</h3>
+            <p class="text-xs text-slate-500">Current room: <strong id="currentRoomDisplay" class="text-slate-800">main_event</strong></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeRoomSwitcherModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleRoomSwitchSubmit(event)" class="mt-4 space-y-4">
+        <div>
+          <label for="targetRoomIdInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Room ID / Event Code <span class="text-rose-500">*</span>
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="targetRoomIdInput"
+              type="text"
+              required
+              maxlength="64"
+              placeholder="e.g., team_dinner_dec or birthday_2026"
+              class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+            />
+            <button
+              type="button"
+              onclick="generateRandomRoomCode()"
+              title="Generate a fresh room code"
+              class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer shrink-0"
+            >
+              Random
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1.5">
+            Letters, numbers, underscores, or hyphens. Entering a new code creates a fresh empty poll room.
+          </p>
+        </div>
+
+        <div id="recentRoomsSection" class="space-y-1.5 hidden">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Recent Rooms on This Device</span>
+          <div id="recentRoomsChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="roomSwitcherError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2"></div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeRoomSwitcherModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
+            Open Room
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification Banner -->
   <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 text-xs sm:text-sm font-medium items-center gap-2.5">
     <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
     <span id="toastMessage"></span>
   </div>
 
-  <!-- Application State, 1-to-1 Voter Identity, Password-Protected Delete & Optional Real-Time Sync -->
+  <!-- Application State, 4-Digit Voter PINs, Password-Protected Organizer Controls & Firestore Sync -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -612,70 +778,55 @@
 
     const LOCAL_STATE_KEY = "gathervote_fresh_portal_v1";
     const LOCAL_VOTER_KEY = "gathervote_my_voter_name_v1";
+    const LOCAL_RECENT_ROOMS_KEY = "gathervote_recent_rooms_v1";
 
-    // Fresh empty poll state (no pre-populated places/schedules, no exposed default password)
     function createEmptyPollState() {
       return {
         eventTitle: "Team & Friends Gathering",
         eventNote: "Type your name at the top, suggest places with photos and a short description, add dates & meal slots, and vote for your favorites.",
         places: [],
         schedules: [],
-        registeredVoters: [], // Tracks names already claimed in 1-to-1 mode
-        deletePasswordHash: null // Set by organizer on first unlock; never pre-filled with a default
+        registeredVoters: [],
+        voterDisplayNames: {},
+        voterPins: {},
+        deletePasswordHash: null
       };
     }
 
     let state = loadInitialState();
     let currentVoterName = (localStorage.getItem(LOCAL_VOTER_KEY) || "").trim();
+    let pendingVoterCandidate = null;
     let deleteUnlocked = false;
     let pendingDeleteAction = null;
+    let editingPlaceId = null;
     let draftPhotos = [];
     let placeCarouselIndices = {};
 
-    // Firestore real-time sync handles (initialized safely when runtime config is provided)
-    let db = null;
-    let pollDocRef = null;
-    let isRemoteUpdate = false;
+    function normalizeName(raw) {
+      return (raw || "").trim().replace(/\s+/g, " ");
+    }
+
+    function nameKey(raw) {
+      return normalizeName(raw).toLowerCase();
+    }
 
     function getPollRoomId() {
       try {
         const params = new URLSearchParams(window.location.search);
-        const queryRoom = (params.get("poll") || "").trim();
-        if (queryRoom) return queryRoom.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "main_event";
-
-        const hash = window.location.hash || "";
-        const hashMatch = hash.match(/poll=([a-zA-Z0-9_-]{1,64})/);
-        if (hashMatch && hashMatch[1]) return hashMatch[1];
+        const room = (params.get("poll") || "main_event").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+        return room || "main_event";
       } catch (err) {
-        // Ignore URL parsing issues
+        return "main_event";
       }
-      return "main_event";
     }
 
-    function copyRoomInviteLink() {
-      const roomId = getPollRoomId();
-      const url = new URL(window.location.href);
-      url.searchParams.set("poll", roomId);
-
-      const tempTextarea = document.createElement("textarea");
-      tempTextarea.value = url.toString();
-      tempTextarea.setAttribute("readonly", "");
-      tempTextarea.style.position = "absolute";
-      tempTextarea.style.left = "-9999px";
-      document.body.appendChild(tempTextarea);
-      tempTextarea.select();
-      try {
-        document.execCommand("copy");
-        showToast(`Copied invite link for room "${roomId}".`);
-      } catch (err) {
-        showToast("Unable to copy room link in this browser.");
-      }
-      document.body.removeChild(tempTextarea);
+    function getRoomStorageKey(roomId = getPollRoomId()) {
+      return roomId === "main_event" ? LOCAL_STATE_KEY : `${LOCAL_STATE_KEY}_${roomId}`;
     }
 
     function loadInitialState() {
       try {
-        const raw = localStorage.getItem(LOCAL_STATE_KEY);
+        const raw = localStorage.getItem(getRoomStorageKey());
         if (!raw) return createEmptyPollState();
         const parsed = JSON.parse(raw);
         return {
@@ -683,259 +834,303 @@
           ...parsed,
           places: Array.isArray(parsed.places) ? parsed.places : [],
           schedules: Array.isArray(parsed.schedules) ? parsed.schedules : [],
-          registeredVoters: Array.isArray(parsed.registeredVoters) ? parsed.registeredVoters : []
+          registeredVoters: Array.isArray(parsed.registeredVoters) ? parsed.registeredVoters : [],
+          voterDisplayNames: parsed.voterDisplayNames && typeof parsed.voterDisplayNames === "object" ? parsed.voterDisplayNames : {},
+          voterPins: parsed.voterPins && typeof parsed.voterPins === "object" ? parsed.voterPins : {}
         };
       } catch (err) {
         return createEmptyPollState();
       }
     }
 
-    async function hashPassword(password) {
+    function recordRecentRoom(roomId) {
+      try {
+        const clean = (roomId || "main_event").trim();
+        const existing = JSON.parse(localStorage.getItem(LOCAL_RECENT_ROOMS_KEY) || "[]");
+        const updated = [clean, ...(Array.isArray(existing) ? existing.filter((r) => r !== clean) : [])].slice(0, 8);
+        localStorage.setItem(LOCAL_RECENT_ROOMS_KEY, JSON.stringify(updated));
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    function getDisplayNameForVoterKey(vKey) {
+      if (!vKey) return "Member";
+      if (state.voterDisplayNames && state.voterDisplayNames[vKey]) {
+        return state.voterDisplayNames[vKey];
+      }
+      if (nameKey(currentVoterName) === vKey && currentVoterName) {
+        return currentVoterName;
+      }
+      for (const p of state.places) {
+        if (nameKey(p.suggestedBy) === vKey && p.suggestedBy) return p.suggestedBy;
+      }
+      for (const s of state.schedules) {
+        if (nameKey(s.addedBy) === vKey && s.addedBy) return s.addedBy;
+      }
+      return vKey
+        .split(" ")
+        .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+        .join(" ");
+    }
+
+    let remoteDocRef = null;
+    let isRemoteConnected = false;
+
+    async function persistState(options = { syncRemote: true }) {
+      try {
+        localStorage.setItem(getRoomStorageKey(), JSON.stringify(state));
+        recordRecentRoom(getPollRoomId());
+      } catch (err) {
+        showToast("Storage limit reached — try fewer or smaller uploaded photos.");
+      }
+
+      if (options.syncRemote && remoteDocRef && isRemoteConnected) {
+        try {
+          await setDoc(remoteDocRef, state, { merge: false });
+        } catch (err) {
+          console.warn("Remote Firestore sync skipped:", err);
+        }
+      }
+    }
+
+    async function initRealtimeSync() {
+      const statusEl = document.getElementById("syncStatusText");
+      const roomId = getPollRoomId();
+      try {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          firebaseConfig = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+        }
+        if (!firebaseConfig || !firebaseConfig.apiKey) {
+          if (statusEl) statusEl.textContent = `Local Browser Mode • Room: ${roomId}`;
+          return;
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const appId = typeof __app_id !== "undefined" ? __app_id : "gathervote-portal";
+        remoteDocRef = doc(db, "artifacts", appId, "public", "data", "gathervote_polls", roomId);
+
+        onSnapshot(
+          remoteDocRef,
+          (snapshot) => {
+            isRemoteConnected = true;
+            if (statusEl) statusEl.textContent = `Firestore Sync Connected • Room: ${roomId}`;
+            if (snapshot.exists()) {
+              const remoteData = snapshot.data();
+              state = {
+                ...createEmptyPollState(),
+                ...remoteData,
+                places: Array.isArray(remoteData.places) ? remoteData.places : [],
+                schedules: Array.isArray(remoteData.schedules) ? remoteData.schedules : [],
+                registeredVoters: Array.isArray(remoteData.registeredVoters) ? remoteData.registeredVoters : [],
+                voterDisplayNames: remoteData.voterDisplayNames && typeof remoteData.voterDisplayNames === "object" ? remoteData.voterDisplayNames : {},
+                voterPins: remoteData.voterPins && typeof remoteData.voterPins === "object" ? remoteData.voterPins : {}
+              };
+              persistState({ syncRemote: false });
+              renderAll();
+            } else {
+              persistState({ syncRemote: true });
+            }
+          },
+          (err) => {
+            console.warn("Firestore listener error:", err);
+            if (statusEl) statusEl.textContent = `Local Browser Mode • Check Firestore rules/database`;
+          }
+        );
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Local Browser Mode • Room: ${roomId}`;
+      }
+    }
+
+    async function sha256Hex(text) {
       const encoder = new TextEncoder();
-      const data = encoder.encode(password);
+      const data = encoder.encode(text);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
       return Array.from(new Uint8Array(hashBuffer))
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
     }
 
-    function normalizeName(name) {
-      return (name || "").trim().replace(/\s+/g, " ");
-    }
+    // Personal 4-Digit Voter PIN Modal
+    function openVoterPinModal(candidateName, isSetupOrLegacyClaim) {
+      pendingVoterCandidate = candidateName;
+      const modal = document.getElementById("voterPinModal");
+      const targetEl = document.getElementById("voterPinTargetName");
+      const titleEl = document.getElementById("voterPinTitle");
+      const subtitleEl = document.getElementById("voterPinSubtitle");
+      const hintEl = document.getElementById("voterPinHint");
+      const submitBtn = document.getElementById("voterPinSubmitBtn");
+      const inputEl = document.getElementById("voterPinInput");
+      const errEl = document.getElementById("voterPinError");
 
-    function nameKey(name) {
-      return normalizeName(name).toLowerCase();
-    }
+      if (!modal || !inputEl) return;
 
-    function getInitials(name) {
-      const clean = normalizeName(name);
-      if (!clean) return "?";
-      const parts = clean.split(" ");
-      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
+      targetEl.textContent = candidateName;
+      inputEl.value = "";
+      errEl.classList.add("hidden");
+      errEl.textContent = "";
 
-    function getAvatarColor(name) {
-      const colors = [
-        "bg-indigo-600", "bg-emerald-600", "bg-rose-600",
-        "bg-amber-600", "bg-cyan-600", "bg-violet-600", "bg-teal-600"
-      ];
-      let hash = 0;
-      const str = nameKey(name) || "guest";
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      return colors[Math.abs(hash) % colors.length];
-    }
-
-    function showToast(message) {
-      const banner = document.getElementById("toastBanner");
-      const msgEl = document.getElementById("toastMessage");
-      if (!banner || !msgEl) return;
-      msgEl.textContent = message;
-      banner.classList.remove("hidden");
-      banner.classList.add("flex");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        banner.classList.add("hidden");
-        banner.classList.remove("flex");
-      }, 3200);
-    }
-
-    async function persistState(options = { syncRemote: true }) {
-      try {
-        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(state));
-      } catch (err) {
-        showToast("Storage limit reached — try fewer or smaller uploaded photos.");
+      if (isSetupOrLegacyClaim) {
+        titleEl.textContent = "Create Your 4-Digit PIN";
+        subtitleEl.textContent = "Protects your name & lets you vote from phone + laptop";
+        hintEl.textContent = "Choose any 4-digit PIN (e.g., 1234) so you can unlock this same name on any device.";
+        submitBtn.textContent = "Set PIN & Continue";
+      } else {
+        titleEl.textContent = "Unlock Your Voter Name";
+        subtitleEl.textContent = "This name already exists in the poll";
+        hintEl.textContent = "Enter the 4-digit PIN you created for this name to continue voting on this device.";
+        submitBtn.textContent = "Unlock Name";
       }
 
-      if (options.syncRemote && !isRemoteUpdate && pollDocRef) {
-        try {
-          await setDoc(pollDocRef, {
-            ...state,
-            updatedAt: Date.now()
-          }, { merge: false });
-        } catch (err) {
-          console.error("Remote sync write failed:", err);
-        }
-      }
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+      setTimeout(() => inputEl.focus(), 50);
     }
 
-    // Optional Real-Time Multi-User Sync via Firestore when __firebase_config is present
-    async function initRealtimeSync() {
-      // GatherVote Firebase Web App Configuration (gatherVote / projectId: gathervote)
-      const firebaseConfig = {
-        apiKey: "AIzaSyDbE4pwewmKP18HEKZF13kkrdBmiZaYaic",
-        authDomain: "gathervote.firebaseapp.com",
-        projectId: "gathervote",
-        storageBucket: "gathervote.firebasestorage.app",
-        messagingSenderId: "358175583153",
-        appId: "1:358175583153:web:a80b837290e8733ad0eb90"
-      };
-      const defaultAppId = "1:358175583153:web:a80b837290e8733ad0eb90";
-
-      let resolvedConfig = null;
-      if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        resolvedConfig = firebaseConfig;
-      } else if (typeof __firebase_config !== "undefined" && __firebase_config) {
-        resolvedConfig = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+    function closeVoterPinModal() {
+      const modal = document.getElementById("voterPinModal");
+      const inputEl = document.getElementById("voterNameInput");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
       }
-      if (!resolvedConfig) return;
-
-      try {
-        const appId =
-          typeof __app_id !== "undefined" && __app_id
-            ? __app_id
-            : defaultAppId;
-        const roomId = getPollRoomId();
-        const app = initializeApp(resolvedConfig);
-        const auth = getAuth(app);
-        db = getFirestore(app);
-
-        // Attempt sign-in only if Auth is configured; gracefully continue if Auth isn't set up yet
-        let authReady = false;
-        try {
-          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-            authReady = Boolean(auth.currentUser);
-          } else {
-            await signInAnonymously(auth);
-            authReady = Boolean(auth.currentUser);
-          }
-        } catch (authErr) {
-          if (authErr?.code === "auth/configuration-not-found") {
-            console.warn("Firebase Auth is not enabled yet; connecting Firestore directly.");
-          } else {
-            console.warn("Firebase Auth sign-in skipped:", authErr?.message || authErr);
-          }
-        }
-
-        const statusEl = document.getElementById("syncStatusText");
-        pollDocRef = doc(db, "artifacts", appId, "public", "data", "gathervote_polls", roomId);
-
-        onSnapshot(
-          pollDocRef,
-          (snap) => {
-            if (snap.exists()) {
-              const remoteData = snap.data();
-              isRemoteUpdate = true;
-              state = {
-                ...createEmptyPollState(),
-                ...remoteData,
-                places: Array.isArray(remoteData.places) ? remoteData.places : [],
-                schedules: Array.isArray(remoteData.schedules) ? remoteData.schedules : [],
-                registeredVoters: Array.isArray(remoteData.registeredVoters) ? remoteData.registeredVoters : []
-              };
-              persistState({ syncRemote: false });
-              renderAll();
-              isRemoteUpdate = false;
-            } else {
-              setDoc(pollDocRef, { ...state, updatedAt: Date.now() }).catch((writeErr) => {
-                console.warn("Initial poll document sync note:", writeErr?.message || writeErr);
-              });
-            }
-
-            if (statusEl) {
-              statusEl.textContent = authReady
-                ? `Live Multi-User Sync Active • Room: ${roomId}`
-                : `Firestore Sync Connected • Room: ${roomId}`;
-            }
-          },
-          (err) => {
-            console.warn("Live sync listener note:", err?.message || err);
-            if (statusEl) {
-              statusEl.textContent = "Local Browser Mode • Check Firestore rules/database";
-            }
-          }
-        );
-      } catch (err) {
-        console.warn("Firebase initialization note:", err?.message || err);
-      }
+      pendingVoterCandidate = null;
+      if (inputEl) inputEl.value = currentVoterName;
     }
 
-    // 1-to-1 Voter Name Enforcement
-    function ensureVoterReady(actionLabel = "vote or suggest") {
-      const clean = normalizeName(currentVoterName);
-      if (!clean) {
-        const input = document.getElementById("voterNameInput");
-        showToast(`Please type your name at the top first to ${actionLabel}.`);
-        if (input) input.focus();
-        return null;
+    async function handleVoterPinSubmit(event) {
+      event.preventDefault();
+      if (!pendingVoterCandidate) return;
+
+      const pinInput = document.getElementById("voterPinInput");
+      const errEl = document.getElementById("voterPinError");
+      const pin = (pinInput?.value || "").trim();
+
+      if (!/^\d{4}$/.test(pin)) {
+        errEl.textContent = "Please enter exactly 4 digits (0-9).";
+        errEl.classList.remove("hidden");
+        return;
       }
-      return clean;
+
+      const candidateName = pendingVoterCandidate;
+      const key = nameKey(candidateName);
+      const enteredHash = await sha256Hex(`voter_pin:${key}:${pin}`);
+      state.voterPins = state.voterPins && typeof state.voterPins === "object" ? state.voterPins : {};
+      const existingPinHash = state.voterPins[key];
+
+      if (existingPinHash && existingPinHash !== enteredHash) {
+        errEl.textContent = "Incorrect 4-digit PIN for this name. Please try again.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (!existingPinHash) {
+        state.voterPins[key] = enteredHash;
+      }
+      if (!state.registeredVoters.includes(key)) {
+        state.registeredVoters.push(key);
+      }
+      state.voterDisplayNames = state.voterDisplayNames && typeof state.voterDisplayNames === "object" ? state.voterDisplayNames : {};
+      state.voterDisplayNames[key] = candidateName;
+
+      currentVoterName = candidateName;
+      localStorage.setItem(LOCAL_VOTER_KEY, currentVoterName);
+      await persistState();
+
+      const modal = document.getElementById("voterPinModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+      pendingVoterCandidate = null;
+      renderAll();
+      showToast(
+        existingPinHash
+          ? `Welcome back, ${currentVoterName}! Unlocked on this device.`
+          : `4-digit PIN saved for ${currentVoterName}. You can now use this name on any device.`
+      );
     }
 
-    function handleVoterNameChange(rawValue) {
-      const input = document.getElementById("voterNameInput");
+    async function handleVoterNameChange(rawValue) {
+      const inputEl = document.getElementById("voterNameInput");
       const trimmed = normalizeName(rawValue);
-      const previousKey = nameKey(currentVoterName);
-      const nextKey = nameKey(trimmed);
 
       if (!trimmed) {
-        currentVoterName = "";
-        localStorage.removeItem(LOCAL_VOTER_KEY);
+        if (currentVoterName) {
+          currentVoterName = "";
+          localStorage.removeItem(LOCAL_VOTER_KEY);
+          renderAll();
+          showToast("Signed out of voter name on this device.");
+        }
+        return;
+      }
+
+      const nextKey = nameKey(trimmed);
+      const previousKey = nameKey(currentVoterName);
+
+      if (nextKey === previousKey) {
+        currentVoterName = trimmed;
+        localStorage.setItem(LOCAL_VOTER_KEY, currentVoterName);
+        state.voterDisplayNames = state.voterDisplayNames && typeof state.voterDisplayNames === "object" ? state.voterDisplayNames : {};
+        if (state.voterDisplayNames[nextKey] !== trimmed) {
+          state.voterDisplayNames[nextKey] = trimmed;
+          persistState();
+        }
         renderVoterHeader();
         return;
       }
 
-      // Enforce 1-to-1 identity: if another user already registered this name, block taking it
-      const alreadyTaken = state.registeredVoters.includes(nextKey) && nextKey !== previousKey;
-      if (alreadyTaken) {
-        showToast(`"${trimmed}" is already taken by another voter. Please use your own name.`);
-        if (input) {
-          input.value = currentVoterName;
-        }
-        return;
-      }
+      state.voterPins = state.voterPins && typeof state.voterPins === "object" ? state.voterPins : {};
+      const hasExistingPin = Boolean(state.voterPins[nextKey]);
+      const isLegacyOrNew = !hasExistingPin;
 
-      // If user is typing a brand-new name for themselves, claim it 1-to-1
-      if (!previousKey || nextKey !== previousKey) {
-        if (!state.registeredVoters.includes(nextKey)) {
-          state.registeredVoters.push(nextKey);
-          persistState();
-        }
-      }
-
-      currentVoterName = trimmed;
-      localStorage.setItem(LOCAL_VOTER_KEY, currentVoterName);
-      renderVoterHeader();
-      renderAll();
+      openVoterPinModal(trimmed, isLegacyOrNew);
+      if (inputEl) inputEl.value = currentVoterName;
     }
 
-    function renderVoterHeader() {
-      const input = document.getElementById("voterNameInput");
-      const avatar = document.getElementById("voterAvatar");
-      if (input && document.activeElement !== input) {
-        input.value = currentVoterName;
+    function ensureVoterReady(actionLabel = "vote") {
+      const trimmed = normalizeName(currentVoterName);
+      if (!trimmed) {
+        showToast(`Please type your name in the top bar first to ${actionLabel}.`);
+        const inputEl = document.getElementById("voterNameInput");
+        if (inputEl) inputEl.focus();
+        return null;
       }
-      if (avatar) {
-        avatar.textContent = getInitials(currentVoterName);
-        avatar.className = `w-7 h-7 rounded-full ${getAvatarColor(currentVoterName)} text-white text-xs font-bold flex items-center justify-center shrink-0`;
-      }
+      return trimmed;
     }
 
-    // Password-Protected Delete System (No default password exposed)
+    // Password-Protected Organizer Actions
     function handleDeleteLockClick() {
       if (deleteUnlocked) {
         deleteUnlocked = false;
-        renderDeleteLockButton();
         renderAll();
-        showToast("Delete actions locked.");
+        showToast("Organizer mode locked.");
         return;
       }
       openDeleteAuthModal(null);
     }
 
-    function requestProtectedDelete(actionFn) {
+    function requestProtectedDelete(onAuthorizedCallback) {
       if (deleteUnlocked) {
-        actionFn();
+        onAuthorizedCallback();
         return;
       }
-      openDeleteAuthModal(actionFn);
+      openDeleteAuthModal(onAuthorizedCallback);
     }
 
-    function openDeleteAuthModal(actionFn) {
-      pendingDeleteAction = actionFn;
+    function openDeleteAuthModal(callbackAfterUnlock) {
+      pendingDeleteAction = callbackAfterUnlock;
       const modal = document.getElementById("deleteAuthModal");
       const titleEl = document.getElementById("deleteAuthTitle");
       const subtitleEl = document.getElementById("deleteAuthSubtitle");
@@ -944,33 +1139,29 @@
       const inputEl = document.getElementById("deletePasswordInput");
       const errEl = document.getElementById("deleteAuthError");
 
-      if (errEl) {
-        errEl.classList.add("hidden");
-        errEl.textContent = "";
-      }
-      if (inputEl) inputEl.value = "";
-
-      const hasPasswordSet = Boolean(state.deletePasswordHash);
-      if (!hasPasswordSet) {
-        titleEl.textContent = "Set Organizer Delete Password";
-        subtitleEl.textContent = "No password set yet — create one to protect deletions";
-        hintEl.textContent = "Choose a password (at least 4 characters). Only people who know it can unlock delete.";
-        submitBtn.textContent = "Set Password & Unlock";
+      const hasPasswordConfigured = Boolean(state.deletePasswordHash);
+      if (hasPasswordConfigured) {
+        titleEl.textContent = "Unlock Organizer Controls";
+        subtitleEl.textContent = "Organizer password required for delete, room switch, or PIN reset";
+        hintEl.textContent = "Enter the organizer password set for this poll.";
+        submitBtn.textContent = "Unlock";
       } else {
-        titleEl.textContent = "Unlock Delete Function";
-        subtitleEl.textContent = "Enter the organizer password to enable deleting";
-        hintEl.textContent = "Delete buttons stay hidden/disabled until verified.";
-        submitBtn.textContent = "Unlock Delete";
+        titleEl.textContent = "Set Organizer Password";
+        subtitleEl.textContent = "First-time setup • Protects delete, room switch & PIN resets";
+        hintEl.textContent = "Create an organizer password (minimum 4 characters) to protect admin actions.";
+        submitBtn.textContent = "Set Password & Unlock";
       }
 
+      inputEl.value = "";
+      errEl.classList.add("hidden");
+      errEl.textContent = "";
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-      setTimeout(() => inputEl && inputEl.focus(), 50);
+      setTimeout(() => inputEl.focus(), 50);
     }
 
     function closeDeleteAuthModal() {
       const modal = document.getElementById("deleteAuthModal");
-      if (!modal) return;
       modal.classList.add("hidden");
       modal.classList.remove("flex");
       pendingDeleteAction = null;
@@ -980,63 +1171,262 @@
       event.preventDefault();
       const inputEl = document.getElementById("deletePasswordInput");
       const errEl = document.getElementById("deleteAuthError");
-      const pwd = (inputEl ? inputEl.value : "").trim();
+      const password = (inputEl.value || "").trim();
 
-      if (pwd.length < 4) {
+      if (password.length < 4) {
         errEl.textContent = "Password must be at least 4 characters.";
         errEl.classList.remove("hidden");
         return;
       }
 
-      const enteredHash = await hashPassword(pwd);
+      const enteredHash = await sha256Hex(password);
 
       if (!state.deletePasswordHash) {
         state.deletePasswordHash = enteredHash;
         deleteUnlocked = true;
         await persistState();
-      } else if (enteredHash === state.deletePasswordHash) {
-        deleteUnlocked = true;
-      } else {
+        const callback = pendingDeleteAction;
+        closeDeleteAuthModal();
+        renderAll();
+        showToast("Organizer password set and unlocked.");
+        if (typeof callback === "function") callback();
+        return;
+      }
+
+      if (enteredHash !== state.deletePasswordHash) {
         errEl.textContent = "Incorrect organizer password.";
         errEl.classList.remove("hidden");
         return;
       }
 
-      const actionToRun = pendingDeleteAction;
+      deleteUnlocked = true;
+      const callback = pendingDeleteAction;
       closeDeleteAuthModal();
-      renderDeleteLockButton();
       renderAll();
-
-      if (typeof actionToRun === "function") {
-        actionToRun();
-      } else {
-        showToast("Delete functions unlocked.");
-      }
+      showToast("Organizer controls unlocked.");
+      if (typeof callback === "function") callback();
     }
 
     function renderDeleteLockButton() {
       const btn = document.getElementById("deleteLockBtn");
+      const icon = document.getElementById("deleteLockIcon");
       const label = document.getElementById("deleteLockLabel");
-      if (!btn || !label) return;
+      if (!btn || !icon || !label) return;
 
       if (deleteUnlocked) {
-        btn.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300";
-        label.textContent = "Delete Unlocked";
-        btn.innerHTML = `<i data-lucide="unlock" class="w-4 h-4 text-amber-600"></i><span class="hidden md:inline">Delete Unlocked</span>`;
+        btn.className =
+          "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300";
+        icon.setAttribute("data-lucide", "unlock");
+        label.textContent = "Organizer Unlocked";
       } else {
-        btn.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-200";
-        btn.innerHTML = `<i data-lucide="lock" class="w-4 h-4 text-amber-600"></i><span class="hidden md:inline">Delete Locked</span>`;
+        btn.className =
+          "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-200";
+        icon.setAttribute("data-lucide", "lock");
+        label.textContent = "Delete Locked";
       }
+    }
+
+    // Organizer 4-Digit PIN Reset
+    async function resetVoterPinByOrganizer(vKey) {
+      requestProtectedDelete(async () => {
+        if (!vKey) return;
+        const display = getDisplayNameForVoterKey(vKey);
+        state.voterPins = state.voterPins && typeof state.voterPins === "object" ? state.voterPins : {};
+        if (!state.voterPins[vKey]) {
+          showToast(`${display} does not currently have a PIN set.`);
+          return;
+        }
+        delete state.voterPins[vKey];
+        await persistState();
+        renderAll();
+        showToast(`4-digit PIN cleared for ${display}. They can now type their name to set a new PIN.`);
+      });
+    }
+
+    // Password-Protected Room Switcher / Create New Poll Room
+    function openRoomSwitcherWithAuth() {
+      requestProtectedDelete(() => {
+        openRoomSwitcherModal();
+      });
+    }
+
+    function openRoomSwitcherModal() {
+      const modal = document.getElementById("roomSwitcherModal");
+      const currentRoomEl = document.getElementById("currentRoomDisplay");
+      const inputEl = document.getElementById("targetRoomIdInput");
+      const errEl = document.getElementById("roomSwitcherError");
+      const recentSection = document.getElementById("recentRoomsSection");
+      const recentChips = document.getElementById("recentRoomsChips");
+
+      if (!modal || !inputEl) return;
+      const activeRoom = getPollRoomId();
+      if (currentRoomEl) currentRoomEl.textContent = activeRoom;
+      inputEl.value = "";
+      if (errEl) {
+        errEl.classList.add("hidden");
+        errEl.textContent = "";
+      }
+
+      try {
+        const recent = JSON.parse(localStorage.getItem(LOCAL_RECENT_ROOMS_KEY) || "[]");
+        const list = Array.isArray(recent) ? recent : [];
+        if (list.length && recentSection && recentChips) {
+          recentSection.classList.remove("hidden");
+          recentChips.innerHTML = list
+            .map(
+              (room) => `
+              <button
+                type="button"
+                onclick="selectRecentRoomCode('${escapeHtml(room)}')"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                  room === activeRoom
+                    ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                    : "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700"
+                }"
+              >
+                ${escapeHtml(room)}${room === activeRoom ? " (current)" : ""}
+              </button>
+            `
+            )
+            .join("");
+        } else if (recentSection) {
+          recentSection.classList.add("hidden");
+        }
+      } catch (err) {
+        if (recentSection) recentSection.classList.add("hidden");
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+      setTimeout(() => inputEl.focus(), 50);
+    }
+
+    function closeRoomSwitcherModal() {
+      const modal = document.getElementById("roomSwitcherModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function selectRecentRoomCode(roomCode) {
+      const inputEl = document.getElementById("targetRoomIdInput");
+      if (inputEl) inputEl.value = roomCode;
+    }
+
+    function generateRandomRoomCode() {
+      const inputEl = document.getElementById("targetRoomIdInput");
+      if (!inputEl) return;
+      const slug = Math.random().toString(36).slice(2, 7);
+      inputEl.value = `event_${slug}`;
+    }
+
+    function handleRoomSwitchSubmit(event) {
+      event.preventDefault();
+      const inputEl = document.getElementById("targetRoomIdInput");
+      const errEl = document.getElementById("roomSwitcherError");
+      const cleanRoom = (inputEl?.value || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_").replace(/^_+|_+$/g, "");
+
+      if (!cleanRoom) {
+        if (errEl) {
+          errEl.textContent = "Please enter a valid room ID (letters, numbers, underscores, or hyphens).";
+          errEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      recordRecentRoom(cleanRoom);
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set("poll", cleanRoom);
+      window.location.href = nextUrl.toString();
+    }
+
+    // Voter Breakdown Modal
+    function openVoterBreakdownModal(category, itemId) {
+      const modal = document.getElementById("voterBreakdownModal");
+      const badgeEl = document.getElementById("breakdownCategoryBadge");
+      const titleEl = document.getElementById("breakdownTitle");
+      const subtitleEl = document.getElementById("breakdownSubtitle");
+      const listEl = document.getElementById("breakdownVotersList");
+      if (!modal || !listEl) return;
+
+      let itemTitle = "";
+      let voterKeys = [];
+
+      if (category === "place") {
+        const place = state.places.find((p) => p.id === itemId);
+        if (!place) return;
+        badgeEl.textContent = "Place Votes";
+        itemTitle = place.name;
+        voterKeys = Array.isArray(place.votes) ? place.votes : [];
+      } else {
+        const slot = state.schedules.find((s) => s.id === itemId);
+        if (!slot) return;
+        badgeEl.textContent = "Date & Meal Votes";
+        itemTitle = `${formatDateReadable(slot.date)} (${slot.mealLabel || "Dinner"})`;
+        voterKeys = Array.isArray(slot.votes) ? slot.votes : [];
+      }
+
+      titleEl.textContent = itemTitle;
+      subtitleEl.textContent = `${voterKeys.length} vote${voterKeys.length === 1 ? "" : "s"} cast`;
+
+      if (!voterKeys.length) {
+        listEl.innerHTML = `
+          <div class="text-center py-6 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
+            No one has voted for this option yet.
+          </div>
+        `;
+      } else {
+        const myKey = nameKey(currentVoterName);
+        listEl.innerHTML = voterKeys
+          .map((vKey) => {
+            const display = getDisplayNameForVoterKey(vKey);
+            const isMe = vKey === myKey;
+            return `
+              <div class="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-full ${getAvatarColor(display)} text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    ${escapeHtml(getInitials(display))}
+                  </div>
+                  <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(display)}</span>
+                </div>
+                ${
+                  isMe
+                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 shrink-0">You</span>`
+                    : ""
+                }
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
       if (window.lucide) window.lucide.createIcons();
     }
 
-    // Place Modal & Multi-Photo Handling
+    function closeVoterBreakdownModal() {
+      const modal = document.getElementById("voterBreakdownModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    // Place Suggestion & Editing Logic
     function openPlaceModal() {
       const voter = ensureVoterReady("suggest a place");
       if (!voter) return;
 
+      editingPlaceId = null;
       draftPhotos = [];
       document.getElementById("placeForm").reset();
+      document.getElementById("placeModalTitle").textContent = "Suggest a Place";
+      document.getElementById("placeModalSubtitle").textContent =
+        "Add venue/food photos, budget tier in ₱, and an optional short description.";
+      document.getElementById("placeSubmitBtn").textContent = "Publish Place";
       document.getElementById("placeDescCount").textContent = "0 / 240";
       document.getElementById("placeFormError").classList.add("hidden");
       renderDraftPhotos();
@@ -1044,23 +1434,54 @@
       const modal = document.getElementById("placeModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-      setTimeout(() => document.getElementById("placeNameInput")?.focus(), 50);
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function openEditPlaceModal(placeId) {
+      const voter = ensureVoterReady("edit your place suggestion");
+      if (!voter) return;
+
+      const place = state.places.find((p) => p.id === placeId);
+      if (!place) return;
+
+      if (nameKey(place.suggestedBy) !== nameKey(voter)) {
+        showToast("You can only edit places that you suggested.");
+        return;
+      }
+
+      editingPlaceId = place.id;
+      draftPhotos = Array.isArray(place.photos) ? [...place.photos] : [];
+      document.getElementById("placeForm").reset();
+      document.getElementById("placeModalTitle").textContent = "Edit Place Suggestion";
+      document.getElementById("placeModalSubtitle").textContent = "Update details or photos while preserving existing votes.";
+      document.getElementById("placeSubmitBtn").textContent = "Save Changes";
+      document.getElementById("placeNameInput").value = place.name || "";
+      document.getElementById("placeBudgetSelect").value = place.budget || "₱₱";
+      document.getElementById("placeLocationInput").value = place.location || "";
+      document.getElementById("placeDescInput").value = place.description || "";
+      updateDescCounter();
+      document.getElementById("placeFormError").classList.add("hidden");
+      renderDraftPhotos();
+
+      const modal = document.getElementById("placeModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
     }
 
     function closePlaceModal() {
       const modal = document.getElementById("placeModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-      draftPhotos = [];
+      editingPlaceId = null;
     }
 
     function updateDescCounter() {
-      const desc = document.getElementById("placeDescInput")?.value || "";
-      const counter = document.getElementById("placeDescCount");
-      if (counter) counter.textContent = `${desc.length} / 240`;
+      const desc = document.getElementById("placeDescInput").value || "";
+      document.getElementById("placeDescCount").textContent = `${desc.length} / 240`;
     }
 
-    function compressImageFile(file, maxWidth = 860, quality = 0.72) {
+    function compressImageFile(file, maxWidth = 1000, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -1068,8 +1489,8 @@
           img.onload = () => {
             const scale = Math.min(1, maxWidth / img.width);
             const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL("image/jpeg", quality));
@@ -1087,19 +1508,20 @@
       if (!files.length) return;
 
       const remainingSlots = Math.max(0, 8 - draftPhotos.length);
-      const selectedFiles = files.slice(0, remainingSlots);
-      if (files.length > remainingSlots) {
-        showToast("Up to 8 photos per place suggestion.");
-      }
+      const selected = files.slice(0, remainingSlots);
 
-      for (const file of selectedFiles) {
+      for (const file of selected) {
         if (!file.type.startsWith("image/")) continue;
         try {
           const compressedDataUrl = await compressImageFile(file);
           draftPhotos.push(compressedDataUrl);
         } catch (err) {
-          console.error("Failed to process image:", err);
+          showToast(`Could not process image: ${file.name}`);
         }
+      }
+
+      if (files.length > remainingSlots) {
+        showToast("Maximum of 8 photos per place suggestion.");
       }
 
       event.target.value = "";
@@ -1108,22 +1530,21 @@
 
     function addPhotoUrlToDraft() {
       const urlInput = document.getElementById("placePhotoUrlInput");
-      const url = (urlInput?.value || "").trim();
-      if (!url) return;
+      const rawUrl = (urlInput.value || "").trim();
+      if (!rawUrl) return;
 
+      if (!/^https?:\/\/.+/i.test(rawUrl)) {
+        showToast("Please enter a valid http:// or https:// image URL.");
+        return;
+      }
       if (draftPhotos.length >= 8) {
-        showToast("Maximum of 8 photos per place.");
+        showToast("Maximum of 8 photos per place suggestion.");
         return;
       }
 
-      try {
-        new URL(url);
-        draftPhotos.push(url);
-        urlInput.value = "";
-        renderDraftPhotos();
-      } catch (err) {
-        showToast("Please enter a valid image URL starting with http:// or https://.");
-      }
+      draftPhotos.push(rawUrl);
+      urlInput.value = "";
+      renderDraftPhotos();
     }
 
     function removeDraftPhoto(index) {
@@ -1136,56 +1557,81 @@
       if (!container) return;
 
       if (!draftPhotos.length) {
-        container.innerHTML = `<p class="col-span-full text-[11px] text-slate-400">No photos added yet — a clean placeholder card will be shown if left empty.</p>`;
+        container.innerHTML = "";
         return;
       }
 
       container.innerHTML = draftPhotos
         .map(
           (src, idx) => `
-          <div class="relative group rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
+          <div class="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100">
             <img
               src="${escapeHtml(src)}"
-              alt="Draft photo ${idx + 1}"
-              onerror="this.src='https://placehold.co/400x300/e2e8f0/475569?text=Invalid+URL'"
+              alt="Draft venue photo ${idx + 1}"
+              onerror="this.src='https://placehold.co/300x300/e2e8f0/475569?text=Image'"
               class="w-full h-full object-cover"
             />
             <button
               type="button"
               onclick="removeDraftPhoto(${idx})"
               title="Remove photo"
-              class="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-slate-900/80 hover:bg-rose-600 text-white flex items-center justify-center transition cursor-pointer"
+              class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white flex items-center justify-center text-xs transition cursor-pointer"
             >
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              ×
             </button>
           </div>
         `
         )
         .join("");
-
-      if (window.lucide) window.lucide.createIcons();
     }
 
     async function handlePlaceSubmit(event) {
       event.preventDefault();
-      const voter = ensureVoterReady("suggest a place");
+      const voter = ensureVoterReady(editingPlaceId ? "save changes" : "suggest a place");
       if (!voter) return;
 
       const name = normalizeName(document.getElementById("placeNameInput").value);
-      const budget = document.getElementById("placeBudgetSelect").value;
+      const budget = document.getElementById("placeBudgetSelect").value || "₱₱";
       const location = normalizeName(document.getElementById("placeLocationInput").value);
-      const description = normalizeName(document.getElementById("placeDescInput").value);
+      const description = (document.getElementById("placeDescInput").value || "").trim();
       const errEl = document.getElementById("placeFormError");
 
-      // Optional short description validation (only place name is required)
       if (!name) {
-        errEl.textContent = "Place name is required.";
+        errEl.textContent = "Please enter the place or restaurant name.";
         errEl.classList.remove("hidden");
         return;
       }
 
+      errEl.classList.add("hidden");
+
+      if (editingPlaceId) {
+        const existingPlace = state.places.find((p) => p.id === editingPlaceId);
+        if (!existingPlace) {
+          closePlaceModal();
+          return;
+        }
+        if (nameKey(existingPlace.suggestedBy) !== nameKey(voter)) {
+          errEl.textContent = "You can only edit places that you suggested.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        existingPlace.name = name;
+        existingPlace.budget = budget;
+        existingPlace.location = location;
+        existingPlace.description = description;
+        existingPlace.photos = [...draftPhotos];
+        placeCarouselIndices[existingPlace.id] = 0;
+
+        await persistState();
+        closePlaceModal();
+        renderAll();
+        showToast(`Updated "${name}"!`);
+        return;
+      }
+
       const newPlace = {
-        id: "place_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        id: `place_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         name,
         budget,
         location,
@@ -1200,23 +1646,24 @@
       await persistState();
       closePlaceModal();
       renderAll();
-      showToast(`Added "${name}" to the place suggestions.`);
+      showToast(`Added "${name}" to the place poll!`);
     }
 
     async function togglePlaceVote(placeId) {
-      const voter = ensureVoterReady("vote on places");
+      const voter = ensureVoterReady("vote for a place");
       if (!voter) return;
 
-      const key = nameKey(voter);
+      const vKey = nameKey(voter);
       const place = state.places.find((p) => p.id === placeId);
       if (!place) return;
 
-      place.votes = Array.isArray(place.votes) ? place.votes : [];
-      const exists = place.votes.includes(key);
-      if (exists) {
-        place.votes = place.votes.filter((v) => v !== key);
+      if (!Array.isArray(place.votes)) place.votes = [];
+      const existingIndex = place.votes.indexOf(vKey);
+
+      if (existingIndex >= 0) {
+        place.votes.splice(existingIndex, 1);
       } else {
-        place.votes.push(key);
+        place.votes.push(vKey);
       }
 
       await persistState();
@@ -1227,27 +1674,23 @@
       requestProtectedDelete(async () => {
         const target = state.places.find((p) => p.id === placeId);
         state.places = state.places.filter((p) => p.id !== placeId);
-        delete placeCarouselIndices[placeId];
         await persistState();
         renderAll();
-        showToast(`Deleted "${target?.name || "place"}".`);
+        if (target) showToast(`Deleted "${target.name}".`);
       });
     }
 
-    function cyclePlacePhoto(placeId, delta, totalPhotos) {
+    function cyclePlacePhoto(placeId, direction, totalPhotos) {
       if (totalPhotos <= 1) return;
       const current = placeCarouselIndices[placeId] || 0;
-      placeCarouselIndices[placeId] = (current + delta + totalPhotos) % totalPhotos;
+      placeCarouselIndices[placeId] = (current + direction + totalPhotos) % totalPhotos;
       renderPlacesGrid();
     }
 
     function openLightbox(src, caption) {
       const modal = document.getElementById("lightboxModal");
-      const img = document.getElementById("lightboxImage");
-      const cap = document.getElementById("lightboxCaption");
-      if (!modal || !img) return;
-      img.src = src;
-      cap.textContent = caption || "";
+      document.getElementById("lightboxImage").src = src;
+      document.getElementById("lightboxCaption").textContent = caption || "";
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       if (window.lucide) window.lucide.createIcons();
@@ -1255,25 +1698,26 @@
 
     function closeLightbox() {
       const modal = document.getElementById("lightboxModal");
-      if (!modal) return;
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
 
-    // Schedule Modal & Meal Slot Voting
+    // Date & Meal Time Slot Logic
     function openScheduleModal() {
-      const voter = ensureVoterReady("add a date or meal slot");
+      const voter = ensureVoterReady("add a date & meal slot");
       if (!voter) return;
 
-      const modal = document.getElementById("scheduleModal");
       const dateInput = document.getElementById("scheduleDateInput");
-      if (dateInput && !dateInput.value) {
+      if (!dateInput.value) {
         const tomorrow = new Date(Date.now() + 86400000);
         dateInput.value = tomorrow.toISOString().split("T")[0];
       }
       selectMealPreset("Dinner");
+
+      const modal = document.getElementById("scheduleModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
     }
 
     function closeScheduleModal() {
@@ -1283,36 +1727,48 @@
     }
 
     function selectMealPreset(meal) {
-      const buttons = document.querySelectorAll(".meal-chip");
-      buttons.forEach((btn) => {
-        const isSelected = btn.getAttribute("data-meal") === meal;
-        btn.className = isSelected
+      const labelInput = document.getElementById("scheduleTimeLabelInput");
+      const chips = document.querySelectorAll(".meal-chip");
+
+      chips.forEach((chip) => {
+        const isSelected = chip.dataset.meal === meal;
+        chip.className = isSelected
           ? "meal-chip py-2 px-2.5 rounded-xl text-xs font-bold border border-indigo-600 bg-indigo-600 text-white cursor-pointer"
           : "meal-chip py-2 px-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer";
       });
 
-      const labelInput = document.getElementById("scheduleTimeLabelInput");
-      if (!labelInput) return;
-      if (meal === "Breakfast" || meal === "Lunch" || meal === "Dinner") {
-        labelInput.value = meal;
-      } else {
+      if (meal === "Custom") {
         labelInput.value = "";
-        labelInput.placeholder = "e.g., 4:30 PM or 8:00 PM";
+        labelInput.placeholder = "e.g., 6:30 PM or Brunch (10:30 AM)";
         labelInput.focus();
+      } else {
+        labelInput.value = meal;
       }
     }
 
     async function handleScheduleSubmit(event) {
       event.preventDefault();
-      const voter = ensureVoterReady("add a date or meal slot");
+      const voter = ensureVoterReady("add a date & meal slot");
       if (!voter) return;
 
       const dateVal = document.getElementById("scheduleDateInput").value;
       const mealLabel = normalizeName(document.getElementById("scheduleTimeLabelInput").value) || "Dinner";
-      if (!dateVal) return;
+
+      if (!dateVal) {
+        showToast("Please select a date.");
+        return;
+      }
+
+      const duplicate = state.schedules.find(
+        (s) => s.date === dateVal && nameKey(s.mealLabel) === nameKey(mealLabel)
+      );
+      if (duplicate) {
+        showToast(`"${formatDateReadable(dateVal)} • ${mealLabel}" is already in the poll!`);
+        return;
+      }
 
       const newSlot = {
-        id: "slot_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        id: `slot_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         date: dateVal,
         mealLabel,
         addedBy: voter,
@@ -1324,22 +1780,24 @@
       await persistState();
       closeScheduleModal();
       renderAll();
-      showToast(`Added ${formatDateReadable(dateVal)} • ${mealLabel}.`);
+      showToast(`Added ${formatDateReadable(dateVal)} (${mealLabel})!`);
     }
 
     async function toggleScheduleVote(slotId) {
-      const voter = ensureVoterReady("vote on date and meal slots");
+      const voter = ensureVoterReady("vote on a date & meal time");
       if (!voter) return;
 
-      const key = nameKey(voter);
+      const vKey = nameKey(voter);
       const slot = state.schedules.find((s) => s.id === slotId);
       if (!slot) return;
 
-      slot.votes = Array.isArray(slot.votes) ? slot.votes : [];
-      if (slot.votes.includes(key)) {
-        slot.votes = slot.votes.filter((v) => v !== key);
+      if (!Array.isArray(slot.votes)) slot.votes = [];
+      const existingIndex = slot.votes.indexOf(vKey);
+
+      if (existingIndex >= 0) {
+        slot.votes.splice(existingIndex, 1);
       } else {
-        slot.votes.push(key);
+        slot.votes.push(vKey);
       }
 
       await persistState();
@@ -1351,17 +1809,18 @@
         state.schedules = state.schedules.filter((s) => s.id !== slotId);
         await persistState();
         renderAll();
-        showToast("Removed date/meal slot.");
+        showToast("Date / meal slot deleted.");
       });
     }
 
-    // Event Title & Note Editing
+    // Event Details Modal
     function openEditEventModal() {
       document.getElementById("editEventTitleInput").value = state.eventTitle || "";
       document.getElementById("editEventNoteInput").value = state.eventNote || "";
       const modal = document.getElementById("eventModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
     }
 
     function closeEditEventModal() {
@@ -1372,22 +1831,35 @@
 
     async function handleEditEventSubmit(event) {
       event.preventDefault();
-      state.eventTitle = normalizeName(document.getElementById("editEventTitleInput").value) || "Team & Friends Gathering";
-      state.eventNote = normalizeName(document.getElementById("editEventNoteInput").value);
+      const title = normalizeName(document.getElementById("editEventTitleInput").value);
+      const note = (document.getElementById("editEventNoteInput").value || "").trim();
+      if (!title) return;
+
+      state.eventTitle = title;
+      state.eventNote = note;
       await persistState();
       closeEditEventModal();
       renderAll();
       showToast("Event details updated.");
     }
 
-    // Helpers & Formatting
+    // Formatting & Rendering Helpers
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function formatDateReadable(isoDate) {
-      if (!isoDate) return "";
+      if (!isoDate) return "TBD Date";
       const parts = isoDate.split("-");
       if (parts.length !== 3) return isoDate;
-      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      if (isNaN(dt.getTime())) return isoDate;
-      return dt.toLocaleDateString(undefined, {
+      const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (Number.isNaN(dateObj.getTime())) return isoDate;
+      return dateObj.toLocaleDateString("en-US", {
         weekday: "short",
         month: "short",
         day: "numeric",
@@ -1396,105 +1868,170 @@
     }
 
     function getMealBadgeClass(label) {
-      const lower = (label || "").toLowerCase();
-      if (lower.includes("breakfast")) return "bg-amber-100 text-amber-800 border-amber-200";
-      if (lower.includes("lunch")) return "bg-emerald-100 text-emerald-800 border-emerald-200";
-      if (lower.includes("dinner")) return "bg-indigo-100 text-indigo-800 border-indigo-200";
-      return "bg-sky-100 text-sky-800 border-sky-200";
+      const lower = nameKey(label);
+      if (lower.includes("breakfast")) return "bg-amber-50 text-amber-800 border-amber-200";
+      if (lower.includes("lunch")) return "bg-emerald-50 text-emerald-800 border-emerald-200";
+      if (lower.includes("dinner")) return "bg-indigo-50 text-indigo-800 border-indigo-200";
+      return "bg-purple-50 text-purple-800 border-purple-200";
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+    function getAllParticipantKeys() {
+      const unique = new Set(state.registeredVoters || []);
+      if (nameKey(currentVoterName)) unique.add(nameKey(currentVoterName));
+      state.places.forEach((p) => {
+        if (nameKey(p.suggestedBy)) unique.add(nameKey(p.suggestedBy));
+        (p.votes || []).forEach((v) => unique.add(v));
+      });
+      state.schedules.forEach((s) => {
+        if (nameKey(s.addedBy)) unique.add(nameKey(s.addedBy));
+        (s.votes || []).forEach((v) => unique.add(v));
+      });
+      return Array.from(unique);
     }
 
     function getUniqueVotersCount() {
-      const set = new Set(state.registeredVoters || []);
-      state.places.forEach((p) => (p.votes || []).forEach((v) => set.add(v)));
-      state.schedules.forEach((s) => (s.votes || []).forEach((v) => set.add(v)));
-      return set.size;
+      return getAllParticipantKeys().length;
     }
 
-    function copyPollSummary() {
-      const lines = [
-        `📋 ${state.eventTitle || "Event Poll"}`,
-        state.eventNote ? `${state.eventNote}` : "",
-        "",
-        "🍽️ Places:"
+    function renderParticipantsRoster() {
+      const rosterEl = document.getElementById("participantsRosterBar");
+      const hintEl = document.getElementById("rosterPinResetHint");
+      if (!rosterEl) return;
+
+      if (hintEl) {
+        hintEl.textContent = deleteUnlocked
+          ? "Organizer unlocked • Click Reset PIN on any participant if they forgot theirs"
+          : "Unlock organizer mode to reset a forgotten 4-digit PIN";
+      }
+
+      const participantKeys = getAllParticipantKeys();
+      if (!participantKeys.length) {
+        rosterEl.innerHTML = `<span class="text-xs text-slate-400">No participants yet — type your name at the top to join this poll room.</span>`;
+        return;
+      }
+
+      const myKey = nameKey(currentVoterName);
+      participantKeys.sort((a, b) => {
+        if (a === myKey) return -1;
+        if (b === myKey) return 1;
+        return getDisplayNameForVoterKey(a).localeCompare(getDisplayNameForVoterKey(b));
+      });
+
+      rosterEl.innerHTML = participantKeys
+        .map((vKey) => {
+          const display = getDisplayNameForVoterKey(vKey);
+          const isMe = vKey === myKey;
+          const votedPlace = state.places.some((p) => Array.isArray(p.votes) && p.votes.includes(vKey));
+          const votedSchedule = state.schedules.some((s) => Array.isArray(s.votes) && s.votes.includes(vKey));
+          const hasPinSet = Boolean(state.voterPins && state.voterPins[vKey]);
+
+          return `
+            <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full border text-xs ${
+              isMe ? "bg-indigo-50/80 border-indigo-200 text-slate-900" : "bg-slate-50 border-slate-200/90 text-slate-800"
+            }">
+              <span class="w-5 h-5 rounded-full ${getAvatarColor(display)} text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                ${escapeHtml(getInitials(display))}
+              </span>
+              <span class="font-semibold">${escapeHtml(display)}${isMe ? " (You)" : ""}</span>
+              <span
+                title="${votedPlace ? "Voted on at least one place" : "No place vote yet"}"
+                class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                  votedPlace ? "bg-orange-100 text-orange-800" : "bg-slate-200/70 text-slate-400"
+                }"
+              >
+                Place
+              </span>
+              <span
+                title="${votedSchedule ? "Voted on at least one date/meal slot" : "No date/meal vote yet"}"
+                class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                  votedSchedule ? "bg-indigo-100 text-indigo-800" : "bg-slate-200/70 text-slate-400"
+                }"
+              >
+                Date
+              </span>
+              ${
+                deleteUnlocked && hasPinSet
+                  ? `<button
+                      type="button"
+                      onclick="resetVoterPinByOrganizer('${escapeHtml(vKey)}')"
+                      title="Reset 4-digit PIN for ${escapeHtml(display)}"
+                      class="ml-0.5 px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold transition cursor-pointer"
+                    >
+                      Reset PIN
+                    </button>`
+                  : ""
+              }
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function getInitials(name) {
+      const clean = normalizeName(name);
+      if (!clean) return "?";
+      const parts = clean.split(" ");
+      return parts.length === 1
+        ? parts[0].slice(0, 2).toUpperCase()
+        : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function getAvatarColor(name) {
+      const colors = [
+        "bg-indigo-600",
+        "bg-orange-500",
+        "bg-emerald-600",
+        "bg-rose-600",
+        "bg-sky-600",
+        "bg-violet-600",
+        "bg-amber-600"
       ];
-
-      if (!state.places.length) {
-        lines.push("• No places suggested yet.");
-      } else {
-        const sortedPlaces = [...state.places].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
-        sortedPlaces.forEach((p) => {
-          lines.push(`• ${p.name} (${p.budget || "₱₱"}) — ${p.votes?.length || 0} vote(s): ${p.description}`);
-        });
+      const str = nameKey(name);
+      if (!str) return "bg-slate-400";
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
       }
-
-      lines.push("", "📅 Date & Meal Slots:");
-      if (!state.schedules.length) {
-        lines.push("• No date/meal slots added yet.");
-      } else {
-        const sortedSlots = [...state.schedules].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
-        sortedSlots.forEach((s) => {
-          lines.push(`• ${formatDateReadable(s.date)} (${s.mealLabel}) — ${s.votes?.length || 0} vote(s)`);
-        });
-      }
-
-      const text = lines.filter(Boolean).join("\n");
-      const tempTextarea = document.createElement("textarea");
-      tempTextarea.value = text;
-      tempTextarea.setAttribute("readonly", "");
-      tempTextarea.style.position = "absolute";
-      tempTextarea.style.left = "-9999px";
-      document.body.appendChild(tempTextarea);
-      tempTextarea.select();
-      try {
-        document.execCommand("copy");
-        showToast("Poll summary copied to clipboard.");
-      } catch (err) {
-        showToast("Unable to copy summary in this browser.");
-      }
-      document.body.removeChild(tempTextarea);
+      return colors[Math.abs(hash) % colors.length];
     }
 
-    // Rendering Functions
+    function renderVoterHeader() {
+      const avatarEl = document.getElementById("voterAvatar");
+      const inputEl = document.getElementById("voterNameInput");
+      if (avatarEl) {
+        avatarEl.textContent = getInitials(currentVoterName);
+        avatarEl.className = `w-7 h-7 rounded-full ${getAvatarColor(currentVoterName)} text-white text-xs font-bold flex items-center justify-center shrink-0`;
+      }
+      if (inputEl && document.activeElement !== inputEl) {
+        inputEl.value = currentVoterName;
+      }
+    }
+
     function renderHeaderAndStats() {
-      const titleEl = document.getElementById("eventTitleDisplay");
-      const noteEl = document.getElementById("eventNoteDisplay");
-      const placesCountEl = document.getElementById("statPlacesCount");
-      const slotsCountEl = document.getElementById("statSlotsCount");
-      const votersCountEl = document.getElementById("statVotersCount");
-      const leadPlaceEl = document.getElementById("leadingPlaceText");
-      const leadSlotEl = document.getElementById("leadingSlotText");
+      document.getElementById("eventTitleDisplay").textContent = state.eventTitle || "Team & Friends Gathering";
+      document.getElementById("eventNoteDisplay").textContent =
+        state.eventNote || "Suggest places with photos, pick dates & meals, and vote.";
 
-      if (titleEl) titleEl.textContent = state.eventTitle || "Team & Friends Gathering";
-      if (noteEl) noteEl.textContent = state.eventNote || "";
-      if (placesCountEl) placesCountEl.textContent = String(state.places.length);
-      if (slotsCountEl) slotsCountEl.textContent = String(state.schedules.length);
-      if (votersCountEl) votersCountEl.textContent = String(getUniqueVotersCount());
+      document.getElementById("statPlacesCount").textContent = String(state.places.length);
+      document.getElementById("statSlotsCount").textContent = String(state.schedules.length);
+      document.getElementById("statVotersCount").textContent = String(getUniqueVotersCount());
 
-      if (leadPlaceEl) {
-        const topPlace = [...state.places]
-          .filter((p) => (p.votes?.length || 0) > 0)
-          .sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0))[0];
-        leadPlaceEl.textContent = topPlace
-          ? `${topPlace.name} (${topPlace.budget || "₱₱"}) • ${topPlace.votes.length} vote${topPlace.votes.length === 1 ? "" : "s"}`
-          : "No place votes yet";
+      const sortedPlaces = [...state.places].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
+      const topPlace = sortedPlaces[0];
+      const leadingPlaceEl = document.getElementById("leadingPlaceText");
+      if (topPlace && (topPlace.votes?.length || 0) > 0) {
+        leadingPlaceEl.textContent = `${topPlace.name} (${topPlace.budget || "₱₱"}) • ${topPlace.votes.length} vote${topPlace.votes.length === 1 ? "" : "s"}`;
+      } else {
+        leadingPlaceEl.textContent = "No place votes yet";
       }
 
-      if (leadSlotEl) {
-        const topSlot = [...state.schedules]
-          .filter((s) => (s.votes?.length || 0) > 0)
-          .sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0))[0];
-        leadSlotEl.textContent = topSlot
-          ? `${formatDateReadable(topSlot.date)} • ${topSlot.mealLabel} (${topSlot.votes.length} vote${topSlot.votes.length === 1 ? "" : "s"})`
-          : "No schedule votes yet";
+      const sortedSlots = [...state.schedules].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
+      const topSlot = sortedSlots[0];
+      const leadingSlotEl = document.getElementById("leadingSlotText");
+      if (topSlot && (topSlot.votes?.length || 0) > 0) {
+        leadingSlotEl.textContent = `${formatDateReadable(topSlot.date)} (${topSlot.mealLabel}) • ${topSlot.votes.length} vote${topSlot.votes.length === 1 ? "" : "s"}`;
+      } else {
+        leadingSlotEl.textContent = "No schedule votes yet";
       }
     }
 
@@ -1510,11 +2047,11 @@
         grid.innerHTML = `
           <div class="col-span-full bg-white border border-dashed border-slate-300 rounded-3xl p-10 text-center space-y-3">
             <div class="w-12 h-12 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center mx-auto">
-              <i data-lucide="store" class="w-6 h-6"></i>
+              <i data-lucide="utensils-crossed" class="w-6 h-6"></i>
             </div>
             <h3 class="text-base font-bold text-slate-900">No places suggested yet</h3>
             <p class="text-sm text-slate-500 max-w-md mx-auto">
-              Click <strong>Suggest a Place</strong> to upload multiple venue or food photos, choose a budget tier in ₱, and add a short description.
+              Be the first to suggest a restaurant or venue! Click <strong>Suggest a Place</strong> to upload venue/food photos and add a short description.
             </p>
           </div>
         `;
@@ -1530,44 +2067,41 @@
 
       grid.innerHTML = sorted
         .map((place) => {
+          const photos = Array.isArray(place.photos) && place.photos.length
+            ? place.photos
+            : ["https://placehold.co/800x480/f1f5f9/64748b?text=No+Venue+Photo+Yet"];
+          const currentIdx = Math.min(placeCarouselIndices[place.id] || 0, photos.length - 1);
+          const activePhoto = photos[currentIdx];
           const votes = Array.isArray(place.votes) ? place.votes : [];
           const voteCount = votes.length;
           const hasVoted = Boolean(myKey && votes.includes(myKey));
           const pct = Math.min(100, Math.round((voteCount / totalVoters) * 100));
-
-          const photos = Array.isArray(place.photos) && place.photos.length ? place.photos : [];
-          const activePhotoIdx = photos.length ? (placeCarouselIndices[place.id] || 0) % photos.length : 0;
-          const activePhotoSrc = photos.length
-            ? photos[activePhotoIdx]
-            : "https://placehold.co/800x500/f1f5f9/64748b?text=No+Photo+Added";
+          const safePlaceName = escapeHtml(place.name);
 
           return `
             <article class="card-hover bg-white rounded-3xl border border-slate-200/90 overflow-hidden flex flex-col justify-between shadow-xs">
               <div>
-                <!-- Photo / Multi-Photo Carousel Header -->
                 <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden group">
                   <img
-                    src="${escapeHtml(activePhotoSrc)}"
-                    alt="${escapeHtml(place.name)}"
-                    onerror="this.src='https://placehold.co/800x500/e2e8f0/475569?text=Image+Unavailable'"
-                    onclick="openLightbox('${escapeHtml(activePhotoSrc)}', '${escapeHtml(place.name)}')"
+                    src="${escapeHtml(activePhoto)}"
+                    alt="${safePlaceName}"
+                    onclick="openLightbox('${escapeHtml(activePhoto)}', '${safePlaceName} (${currentIdx + 1}/${photos.length})')"
+                    onerror="this.src='https://placehold.co/800x480/e2e8f0/475569?text=Photo+Unavailable'"
                     class="w-full h-full object-cover cursor-zoom-in transition duration-300 group-hover:scale-[1.02]"
                   />
 
-                  <!-- Budget Badge -->
-                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-900/80 text-white backdrop-blur-xs">
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-900/80 text-white backdrop-blur-xs">
                     ${escapeHtml(place.budget || "₱₱")}
                   </span>
 
-                  <!-- Protected Delete Button (Only enabled when organizer unlocks delete) -->
                   <button
                     type="button"
                     onclick="deletePlace('${place.id}')"
                     title="${deleteUnlocked ? "Delete place" : "Delete locked — enter organizer password to delete"}"
-                    class="absolute top-3 right-3 px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+                    class="absolute top-3 right-3 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm transition cursor-pointer ${
                       deleteUnlocked
-                        ? "bg-rose-600 hover:bg-rose-700 text-white shadow-sm"
-                        : "bg-slate-900/65 hover:bg-slate-900/85 text-slate-200"
+                        ? "bg-rose-600 hover:bg-rose-700 text-white"
+                        : "bg-white/90 hover:bg-white text-slate-700"
                     }"
                   >
                     <i data-lucide="${deleteUnlocked ? "trash-2" : "lock"}" class="w-3.5 h-3.5"></i>
@@ -1577,39 +2111,46 @@
                   ${
                     photos.length > 1
                       ? `
-                      <button
-                        type="button"
-                        onclick="cyclePlacePhoto('${place.id}', -1, ${photos.length})"
-                        aria-label="Previous photo"
-                        class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/65 hover:bg-slate-900/85 text-white flex items-center justify-center cursor-pointer"
-                      >
-                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                      </button>
-                      <button
-                        type="button"
-                        onclick="cyclePlacePhoto('${place.id}', 1, ${photos.length})"
-                        aria-label="Next photo"
-                        class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/65 hover:bg-slate-900/85 text-white flex items-center justify-center cursor-pointer"
-                      >
-                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                      </button>
-                      <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-slate-900/60 px-2.5 py-1 rounded-full">
-                        ${photos
-                          .map(
-                            (_, idx) =>
-                              `<span class="w-1.5 h-1.5 rounded-full ${idx === activePhotoIdx ? "bg-white w-3" : "bg-white/50"} transition-all"></span>`
-                          )
-                          .join("")}
-                      </div>
-                    `
+                        <button
+                          type="button"
+                          onclick="cyclePlacePhoto('${place.id}', -1, ${photos.length})"
+                          aria-label="Previous photo"
+                          class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white flex items-center justify-center transition cursor-pointer"
+                        >
+                          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <button
+                          type="button"
+                          onclick="cyclePlacePhoto('${place.id}', 1, ${photos.length})"
+                          aria-label="Next photo"
+                          class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white flex items-center justify-center transition cursor-pointer"
+                        >
+                          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                        <span class="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-900/75 text-white">
+                          ${currentIdx + 1} / ${photos.length}
+                        </span>
+                      `
                       : ""
                   }
                 </div>
 
-                <!-- Card Body -->
                 <div class="p-5 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
                     <h3 class="text-lg font-extrabold text-slate-900 leading-snug">${escapeHtml(place.name)}</h3>
+                    ${
+                      myKey && nameKey(place.suggestedBy) === myKey
+                        ? `<button
+                            type="button"
+                            onclick="openEditPlaceModal('${place.id}')"
+                            title="Edit your place suggestion"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer shrink-0"
+                          >
+                            <i data-lucide="pencil" class="w-3 h-3"></i>
+                            <span>Edit</span>
+                          </button>`
+                        : ""
+                    }
                   </div>
 
                   ${
@@ -1621,16 +2162,27 @@
                       : ""
                   }
 
-                  <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(place.description)}</p>
+                  ${
+                    place.description
+                      ? `<p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(place.description)}</p>`
+                      : ""
+                  }
                 </div>
               </div>
 
-              <!-- Card Footer: Vote Progress & Button -->
               <div class="px-5 pb-5 pt-2 space-y-3">
                 <div class="space-y-1">
                   <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
                     <span>Suggested by ${escapeHtml(place.suggestedBy || "Member")}</span>
-                    <span class="font-bold text-slate-900">${voteCount} vote${voteCount === 1 ? "" : "s"}</span>
+                    <button
+                      type="button"
+                      onclick="openVoterBreakdownModal('place', '${place.id}')"
+                      title="Click to see who voted for ${escapeHtml(place.name)}"
+                      class="inline-flex items-center gap-1 font-bold text-slate-900 hover:text-orange-600 underline decoration-dotted underline-offset-2 transition cursor-pointer"
+                    >
+                      <span>${voteCount} vote${voteCount === 1 ? "" : "s"}</span>
+                      <i data-lucide="users" class="w-3 h-3 text-slate-400"></i>
+                    </button>
                   </div>
                   <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                     <div class="vote-bar-fill h-full rounded-full ${hasVoted ? "bg-orange-500" : "bg-slate-400"}" style="width: ${pct}%"></div>
@@ -1729,7 +2281,15 @@
               <div class="space-y-2.5">
                 <div class="flex items-center justify-between text-xs font-semibold">
                   <span class="text-slate-600">${pct}% of voters</span>
-                  <span class="font-bold text-slate-900">${voteCount} vote${voteCount === 1 ? "" : "s"}</span>
+                  <button
+                    type="button"
+                    onclick="openVoterBreakdownModal('schedule', '${slot.id}')"
+                    title="Click to see who voted for this date & meal slot"
+                    class="inline-flex items-center gap-1 font-bold text-slate-900 hover:text-indigo-600 underline decoration-dotted underline-offset-2 transition cursor-pointer"
+                  >
+                    <span>${voteCount} vote${voteCount === 1 ? "" : "s"}</span>
+                    <i data-lucide="users" class="w-3 h-3 text-slate-400"></i>
+                  </button>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                   <div class="vote-bar-fill h-full rounded-full ${hasVoted ? "bg-indigo-600" : "bg-slate-400"}" style="width: ${pct}%"></div>
@@ -1760,16 +2320,94 @@
       renderVoterHeader();
       renderDeleteLockButton();
       renderHeaderAndStats();
+      renderParticipantsRoster();
       renderPlacesGrid();
       renderSchedulesGrid();
       if (window.lucide) window.lucide.createIcons();
     }
 
-    // Bind inline event handlers onto window so HTML onclick/onsubmit attributes work seamlessly
+    function copyPollSummary() {
+      const sortedPlaces = [...state.places].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
+      const sortedSlots = [...state.schedules].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
+      const roomUrl = getRoomInviteUrl();
+
+      const lines = [
+        `GatherVote Poll: ${state.eventTitle}`,
+        `Poll Room Link: ${roomUrl}`,
+        "",
+        "Top Places:",
+        ...(sortedPlaces.length
+          ? sortedPlaces.map((p, i) => `${i + 1}. ${p.name} (${p.budget || "₱₱"}) — ${p.votes?.length || 0} vote(s)`)
+          : ["(No places suggested yet)"]),
+        "",
+        "Top Date & Meal Slots:",
+        ...(sortedSlots.length
+          ? sortedSlots.map((s, i) => `${i + 1}. ${formatDateReadable(s.date)} (${s.mealLabel}) — ${s.votes?.length || 0} vote(s)`)
+          : ["(No date/meal slots yet)"])
+      ];
+
+      copyTextToClipboard(lines.join("\n"), "Poll summary & room link copied to clipboard!");
+    }
+
+    function getRoomInviteUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("poll", getPollRoomId());
+      return url.toString();
+    }
+
+    function copyRoomInviteLink() {
+      copyTextToClipboard(getRoomInviteUrl(), "Room invite link copied! Share this URL with your group.");
+    }
+
+    function copyTextToClipboard(text, successMessage) {
+      const tempArea = document.createElement("textarea");
+      tempArea.value = text;
+      tempArea.style.position = "fixed";
+      tempArea.style.opacity = "0";
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMessage);
+      } catch (err) {
+        showToast("Unable to copy automatically.");
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const banner = document.getElementById("toastBanner");
+      const msgEl = document.getElementById("toastMessage");
+      if (!banner || !msgEl) return;
+
+      msgEl.textContent = message;
+      banner.classList.remove("hidden");
+      banner.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+      }, 3600);
+    }
+
+    window.closeVoterPinModal = closeVoterPinModal;
+    window.handleVoterPinSubmit = handleVoterPinSubmit;
     window.handleDeleteLockClick = handleDeleteLockClick;
     window.closeDeleteAuthModal = closeDeleteAuthModal;
     window.handleDeleteAuthSubmit = handleDeleteAuthSubmit;
+    window.resetVoterPinByOrganizer = resetVoterPinByOrganizer;
+    window.openRoomSwitcherWithAuth = openRoomSwitcherWithAuth;
+    window.closeRoomSwitcherModal = closeRoomSwitcherModal;
+    window.selectRecentRoomCode = selectRecentRoomCode;
+    window.generateRandomRoomCode = generateRandomRoomCode;
+    window.handleRoomSwitchSubmit = handleRoomSwitchSubmit;
+    window.openVoterBreakdownModal = openVoterBreakdownModal;
+    window.closeVoterBreakdownModal = closeVoterBreakdownModal;
     window.openPlaceModal = openPlaceModal;
+    window.openEditPlaceModal = openEditPlaceModal;
     window.closePlaceModal = closePlaceModal;
     window.updateDescCounter = updateDescCounter;
     window.handleMultiplePhotoFiles = handleMultiplePhotoFiles;
