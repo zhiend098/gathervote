@@ -885,11 +885,13 @@
         showToast("Storage limit reached — try fewer or smaller uploaded photos.");
       }
 
-      if (options.syncRemote && remoteDocRef && isRemoteConnected) {
+      if (options.syncRemote && remoteDocRef) {
         try {
           await setDoc(remoteDocRef, state, { merge: false });
+          isRemoteConnected = true;
         } catch (err) {
-          console.warn("Remote Firestore sync skipped:", err);
+          console.error("Remote Firestore sync failed:", err);
+          showToast(`Sync failed: ${err?.code || err?.message || "Check Firestore permissions"}`);
         }
       }
     }
@@ -950,17 +952,29 @@
               };
               persistState({ syncRemote: false });
               renderAll();
-            } else {
-              persistState({ syncRemote: true });
+            } else if (!snapshot.metadata.fromCache) {
+              const hasLocalItems =
+                state.places.length > 0 ||
+                state.schedules.length > 0 ||
+                state.registeredVoters.length > 0 ||
+                Boolean(state.deletePasswordHash);
+              if (hasLocalItems) {
+                persistState({ syncRemote: true });
+              }
             }
           },
           (err) => {
-            console.warn("Firestore listener error:", err);
-            if (statusEl) statusEl.textContent = `Local Browser Mode • Check Firestore rules/database`;
+            console.error("Firestore listener error:", err);
+            if (statusEl) {
+              statusEl.textContent = `Firestore Error (${err?.code || "permission"}) • Room: ${roomId}`;
+            }
           }
         );
       } catch (err) {
-        if (statusEl) statusEl.textContent = `Local Browser Mode • Room: ${roomId}`;
+        console.error("Firebase init/auth error:", err);
+        if (statusEl) {
+          statusEl.textContent = `Offline/Auth Error (${err?.code || "check Firebase Auth"}) • Room: ${roomId}`;
+        }
       }
     }
 
