@@ -2405,23 +2405,40 @@
       const sortedPlaces = [...state.places].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
       const sortedSlots = [...state.schedules].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
       const roomUrl = getRoomInviteUrl();
+      const totalVoters = getUniqueVotersCount();
+
+      const formatVotersSuffix = (votes) => {
+        const list = Array.isArray(votes) ? votes : [];
+        if (!list.length) return "no votes yet";
+        const countLabel = `${list.length} vote${list.length === 1 ? "" : "s"}`;
+        const names = list.map((vKey) => getDisplayNameForVoterKey(vKey));
+        return `${countLabel} (${names.join(", ")})`;
+      };
 
       const lines = [
-        `GatherVote Poll: ${state.eventTitle}`,
-        `Poll Room Link: ${roomUrl}`,
+        `🍽️ ${state.eventTitle || "GatherVote Poll"}`,
+        `👥 Voters joined: ${totalVoters}`,
         "",
-        "Top Places:",
+        "📍 PLACES & FOOD",
         ...(sortedPlaces.length
-          ? sortedPlaces.map((p, i) => `${i + 1}. ${p.name} (${p.budget || "₱₱"}) — ${p.votes?.length || 0} vote(s)`)
-          : ["(No places suggested yet)"]),
+          ? sortedPlaces.map(
+              (p, i) =>
+                `${i + 1}. ${p.name} [${p.budget || "₱₱"}]${p.location ? ` • ${p.location}` : ""} — ${formatVotersSuffix(p.votes)}`
+            )
+          : ["   • No places suggested yet"]),
         "",
-        "Top Date & Meal Slots:",
+        "🗓️ DATE & MEAL SLOTS",
         ...(sortedSlots.length
-          ? sortedSlots.map((s, i) => `${i + 1}. ${formatDateReadable(s.date)} (${s.mealLabel}) — ${s.votes?.length || 0} vote(s)`)
-          : ["(No date/meal slots yet)"])
+          ? sortedSlots.map(
+              (s, i) =>
+                `${i + 1}. ${formatDateReadable(s.date)} • ${s.mealLabel || "Dinner"} — ${formatVotersSuffix(s.votes)}`
+            )
+          : ["   • No date/meal slots added yet"]),
+        "",
+        `🔗 Vote here: ${roomUrl}`
       ];
 
-      copyTextToClipboard(lines.join("\n"), "Poll summary & room link copied to clipboard!");
+      copyTextToClipboard(lines.join("\n"), "Readable poll summary copied to clipboard!");
     }
 
     function getRoomInviteUrl() {
