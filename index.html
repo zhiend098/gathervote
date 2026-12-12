@@ -898,16 +898,28 @@
       const statusEl = document.getElementById("syncStatusText");
       const roomId = getPollRoomId();
       try {
-        let firebaseConfig = null;
-        if (typeof __firebase_config !== "undefined" && __firebase_config) {
-          firebaseConfig = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
-        }
-        if (!firebaseConfig || !firebaseConfig.apiKey) {
+        const firebaseConfig = {
+          apiKey: "AIzaSyDbE4pwewmKP18HEKZF13kkrdBmiZaYaic",
+          authDomain: "gathervote.firebaseapp.com",
+          projectId: "gathervote",
+          storageBucket: "gathervote.firebasestorage.app",
+          messagingSenderId: "358175583153",
+          appId: "1:358175583153:web:a80b837290e8733ad0eb90"
+        };
+
+        const activeConfig =
+          typeof __firebase_config !== "undefined" && __firebase_config
+            ? typeof __firebase_config === "string"
+              ? JSON.parse(__firebase_config)
+              : __firebase_config
+            : firebaseConfig;
+
+        if (!activeConfig || !activeConfig.apiKey) {
           if (statusEl) statusEl.textContent = `Local Browser Mode • Room: ${roomId}`;
           return;
         }
 
-        const app = initializeApp(firebaseConfig);
+        const app = initializeApp(activeConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
 
@@ -917,7 +929,7 @@
           await signInAnonymously(auth);
         }
 
-        const appId = typeof __app_id !== "undefined" ? __app_id : "gathervote-portal";
+        const appId = typeof __app_id !== "undefined" ? __app_id : "gathervote";
         remoteDocRef = doc(db, "artifacts", appId, "public", "data", "gathervote_polls", roomId);
 
         onSnapshot(
