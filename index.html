@@ -236,22 +236,38 @@
 
       <!-- Current Frontrunners Strip -->
       <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="flex items-center gap-3.5 bg-gradient-to-r from-amber-50/90 to-orange-50/50 border border-amber-200/70 rounded-2xl p-3.5">
+        <div
+          id="leadingPlaceCard"
+          onclick="openTiedLeadersModal('place')"
+          title="Click to view current leading or tied places"
+          class="flex items-center gap-3.5 bg-gradient-to-r from-amber-50/90 to-orange-50/50 border border-amber-200/70 rounded-2xl p-3.5 transition"
+        >
           <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
             <i data-lucide="trophy" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Top Voted Place</div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="leadingPlaceBadgeLabel" class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Top Voted Place</span>
+              <span id="leadingPlaceTapHint" class="hidden text-[10px] font-semibold text-amber-700 underline decoration-dotted">View all tied</span>
+            </div>
             <div id="leadingPlaceText" class="text-sm font-bold text-slate-900 truncate">No place votes yet</div>
           </div>
         </div>
 
-        <div class="flex items-center gap-3.5 bg-gradient-to-r from-indigo-50/90 to-sky-50/50 border border-indigo-200/70 rounded-2xl p-3.5">
+        <div
+          id="leadingSlotCard"
+          onclick="openTiedLeadersModal('schedule')"
+          title="Click to view current leading or tied date/meal slots"
+          class="flex items-center gap-3.5 bg-gradient-to-r from-indigo-50/90 to-sky-50/50 border border-indigo-200/70 rounded-2xl p-3.5 transition"
+        >
           <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
             <i data-lucide="calendar-check" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Top Date & Meal Slot</div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="leadingSlotBadgeLabel" class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Top Date & Meal Slot</span>
+              <span id="leadingSlotTapHint" class="hidden text-[10px] font-semibold text-indigo-700 underline decoration-dotted">View all tied</span>
+            </div>
             <div id="leadingSlotText" class="text-sm font-bold text-slate-900 truncate">No schedule votes yet</div>
           </div>
         </div>
@@ -746,6 +762,32 @@
 
       <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
         <button type="button" onclick="closeVoterBreakdownModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7B: TIED LEADERS BREAKDOWN MODAL -->
+  <div id="tiedLeadersModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" onclick="closeTiedLeadersModal()">
+    <div class="modal-animate bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="min-w-0 pr-2">
+          <span id="tiedLeadersBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+            🏆 Current Frontrunners
+          </span>
+          <h3 id="tiedLeadersTitle" class="text-lg font-extrabold text-slate-900 mt-1">Tied for #1</h3>
+          <p id="tiedLeadersSubtitle" class="text-xs text-slate-500">All options sharing the highest vote count</p>
+        </div>
+        <button type="button" onclick="closeTiedLeadersModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="tiedLeadersList" class="mt-4 max-h-72 overflow-y-auto space-y-2.5"></div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeTiedLeadersModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer">
           Close
         </button>
       </div>
@@ -1549,6 +1591,89 @@
       }
     }
 
+    // Tied Leaders Breakdown Modal
+    function openTiedLeadersModal(category) {
+      const modal = document.getElementById("tiedLeadersModal");
+      const badgeEl = document.getElementById("tiedLeadersBadge");
+      const titleEl = document.getElementById("tiedLeadersTitle");
+      const subtitleEl = document.getElementById("tiedLeadersSubtitle");
+      const listEl = document.getElementById("tiedLeadersList");
+      if (!modal || !listEl) return;
+
+      if (category === "place") {
+        const maxVotes = Math.max(0, ...state.places.map((p) => p.votes?.length || 0));
+        if (maxVotes === 0) return;
+        const leaders = state.places.filter((p) => (p.votes?.length || 0) === maxVotes);
+        badgeEl.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200";
+        badgeEl.textContent = leaders.length > 1 ? `🏆 ${leaders.length}-Way Tie` : "🏆 Current #1 Place";
+        titleEl.textContent = leaders.length > 1 ? `Tied Places (${maxVotes} vote${maxVotes === 1 ? "" : "s"} each)` : `Leading Place (${maxVotes} vote${maxVotes === 1 ? "" : "s"})`;
+        subtitleEl.textContent = "Click any place below to inspect its voters";
+
+        listEl.innerHTML = leaders
+          .map((p) => {
+            const voterNames = (p.votes || []).map((v) => getDisplayNameForVoterKey(v)).join(", ");
+            return `
+              <button
+                type="button"
+                onclick="closeTiedLeadersModal(); openVoterBreakdownModal('place', '${p.id}')"
+                class="w-full text-left p-3.5 rounded-2xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200/80 transition cursor-pointer space-y-1"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-900 text-white shrink-0">${escapeHtml(p.budget || "₱₱")}</span>
+                </div>
+                ${p.location ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(p.location)}</div>` : ""}
+                <div class="text-xs font-semibold text-amber-800">
+                  ${maxVotes} vote${maxVotes === 1 ? "" : "s"}${voterNames ? ` • ${escapeHtml(voterNames)}` : ""}
+                </div>
+              </button>
+            `;
+          })
+          .join("");
+      } else {
+        const maxVotes = Math.max(0, ...state.schedules.map((s) => s.votes?.length || 0));
+        if (maxVotes === 0) return;
+        const leaders = state.schedules.filter((s) => (s.votes?.length || 0) === maxVotes);
+        badgeEl.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-200";
+        badgeEl.textContent = leaders.length > 1 ? `🏆 ${leaders.length}-Way Tie` : "🏆 Current #1 Schedule";
+        titleEl.textContent = leaders.length > 1 ? `Tied Date & Meal Slots (${maxVotes} vote${maxVotes === 1 ? "" : "s"} each)` : `Leading Date & Meal Slot (${maxVotes} vote${maxVotes === 1 ? "" : "s"})`;
+        subtitleEl.textContent = "Click any slot below to inspect its voters";
+
+        listEl.innerHTML = leaders
+          .map((s) => {
+            const voterNames = (s.votes || []).map((v) => getDisplayNameForVoterKey(v)).join(", ");
+            return `
+              <button
+                type="button"
+                onclick="closeTiedLeadersModal(); openVoterBreakdownModal('schedule', '${s.id}')"
+                class="w-full text-left p-3.5 rounded-2xl bg-indigo-50/60 hover:bg-indigo-100/70 border border-indigo-200/80 transition cursor-pointer space-y-1"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(formatDateReadable(s.date))}</span>
+                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold border ${getMealBadgeClass(s.mealLabel)} shrink-0">${escapeHtml(s.mealLabel || "Dinner")}</span>
+                </div>
+                <div class="text-xs font-semibold text-indigo-800">
+                  ${maxVotes} vote${maxVotes === 1 ? "" : "s"}${voterNames ? ` • ${escapeHtml(voterNames)}` : ""}
+                </div>
+              </button>
+            `;
+          })
+          .join("");
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeTiedLeadersModal() {
+      const modal = document.getElementById("tiedLeadersModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
     // Place Suggestion & Editing Logic
     function openPlaceModal() {
       const voter = ensureVoterReady("suggest a place");
@@ -2175,21 +2300,66 @@
       document.getElementById("statSlotsCount").textContent = String(state.schedules.length);
       document.getElementById("statVotersCount").textContent = String(getUniqueVotersCount());
 
-      const sortedPlaces = [...state.places].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
-      const topPlace = sortedPlaces[0];
+      // Top Voted Place(s) — handles ties cleanly
+      const maxPlaceVotes = Math.max(0, ...state.places.map((p) => p.votes?.length || 0));
+      const tiedPlaces = maxPlaceVotes > 0 ? state.places.filter((p) => (p.votes?.length || 0) === maxPlaceVotes) : [];
+      const leadingPlaceCard = document.getElementById("leadingPlaceCard");
+      const leadingPlaceBadgeLabel = document.getElementById("leadingPlaceBadgeLabel");
+      const leadingPlaceTapHint = document.getElementById("leadingPlaceTapHint");
       const leadingPlaceEl = document.getElementById("leadingPlaceText");
-      if (topPlace && (topPlace.votes?.length || 0) > 0) {
-        leadingPlaceEl.textContent = `${topPlace.name} (${topPlace.budget || "₱₱"}) • ${topPlace.votes.length} vote${topPlace.votes.length === 1 ? "" : "s"}`;
+
+      if (tiedPlaces.length > 0) {
+        leadingPlaceCard.classList.add("cursor-pointer", "hover:border-amber-300");
+        if (tiedPlaces.length === 1) {
+          const topPlace = tiedPlaces[0];
+          leadingPlaceBadgeLabel.textContent = "Top Voted Place";
+          leadingPlaceTapHint.classList.add("hidden");
+          leadingPlaceEl.textContent = `${topPlace.name} (${topPlace.budget || "₱₱"}) • ${maxPlaceVotes} vote${maxPlaceVotes === 1 ? "" : "s"}`;
+        } else {
+          leadingPlaceBadgeLabel.textContent = `Top Voted Places (${tiedPlaces.length}-Way Tie)`;
+          leadingPlaceTapHint.classList.remove("hidden");
+          const previewNames = tiedPlaces.slice(0, 2).map((p) => p.name).join(", ");
+          const extraCount = tiedPlaces.length - 2;
+          const suffix = extraCount > 0 ? ` +${extraCount} more` : "";
+          leadingPlaceEl.textContent = `Tie (${maxPlaceVotes} vote${maxPlaceVotes === 1 ? "" : "s"}): ${previewNames}${suffix}`;
+        }
       } else {
+        leadingPlaceCard.classList.remove("cursor-pointer", "hover:border-amber-300");
+        leadingPlaceBadgeLabel.textContent = "Top Voted Place";
+        leadingPlaceTapHint.classList.add("hidden");
         leadingPlaceEl.textContent = "No place votes yet";
       }
 
-      const sortedSlots = [...state.schedules].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
-      const topSlot = sortedSlots[0];
+      // Top Date & Meal Slot(s) — handles ties cleanly
+      const maxSlotVotes = Math.max(0, ...state.schedules.map((s) => s.votes?.length || 0));
+      const tiedSlots = maxSlotVotes > 0 ? state.schedules.filter((s) => (s.votes?.length || 0) === maxSlotVotes) : [];
+      const leadingSlotCard = document.getElementById("leadingSlotCard");
+      const leadingSlotBadgeLabel = document.getElementById("leadingSlotBadgeLabel");
+      const leadingSlotTapHint = document.getElementById("leadingSlotTapHint");
       const leadingSlotEl = document.getElementById("leadingSlotText");
-      if (topSlot && (topSlot.votes?.length || 0) > 0) {
-        leadingSlotEl.textContent = `${formatDateReadable(topSlot.date)} (${topSlot.mealLabel}) • ${topSlot.votes.length} vote${topSlot.votes.length === 1 ? "" : "s"}`;
+
+      if (tiedSlots.length > 0) {
+        leadingSlotCard.classList.add("cursor-pointer", "hover:border-indigo-300");
+        if (tiedSlots.length === 1) {
+          const topSlot = tiedSlots[0];
+          leadingSlotBadgeLabel.textContent = "Top Date & Meal Slot";
+          leadingSlotTapHint.classList.add("hidden");
+          leadingSlotEl.textContent = `${formatDateReadable(topSlot.date)} (${topSlot.mealLabel}) • ${maxSlotVotes} vote${maxSlotVotes === 1 ? "" : "s"}`;
+        } else {
+          leadingSlotBadgeLabel.textContent = `Top Date & Meal Slots (${tiedSlots.length}-Way Tie)`;
+          leadingSlotTapHint.classList.remove("hidden");
+          const previewSlots = tiedSlots
+            .slice(0, 2)
+            .map((s) => `${formatDateReadable(s.date)} (${s.mealLabel})`)
+            .join(", ");
+          const extraCount = tiedSlots.length - 2;
+          const suffix = extraCount > 0 ? ` +${extraCount} more` : "";
+          leadingSlotEl.textContent = `Tie (${maxSlotVotes} vote${maxSlotVotes === 1 ? "" : "s"}): ${previewSlots}${suffix}`;
+        }
       } else {
+        leadingSlotCard.classList.remove("cursor-pointer", "hover:border-indigo-300");
+        leadingSlotBadgeLabel.textContent = "Top Date & Meal Slot";
+        leadingSlotTapHint.classList.add("hidden");
         leadingSlotEl.textContent = "No schedule votes yet";
       }
     }
@@ -2201,6 +2371,8 @@
       const sortMode = document.getElementById("placeSortSelect")?.value || "votes";
       const totalVoters = Math.max(1, getUniqueVotersCount());
       const myKey = nameKey(currentVoterName);
+      const maxPlaceVotes = Math.max(0, ...state.places.map((p) => p.votes?.length || 0));
+      const tiedLeadersCount = maxPlaceVotes > 0 ? state.places.filter((p) => (p.votes?.length || 0) === maxPlaceVotes).length : 0;
 
       if (!state.places.length) {
         grid.innerHTML = `
@@ -2233,12 +2405,13 @@
           const activePhoto = photos[currentIdx];
           const votes = Array.isArray(place.votes) ? place.votes : [];
           const voteCount = votes.length;
+          const isLeader = maxPlaceVotes > 0 && voteCount === maxPlaceVotes;
           const hasVoted = Boolean(myKey && votes.includes(myKey));
           const pct = Math.min(100, Math.round((voteCount / totalVoters) * 100));
           const safePlaceName = escapeHtml(place.name);
 
           return `
-            <article class="card-hover bg-white rounded-3xl border border-slate-200/90 overflow-hidden flex flex-col justify-between shadow-xs">
+            <article class="card-hover bg-white rounded-3xl border ${isLeader ? "border-amber-300 ring-1 ring-amber-200/70" : "border-slate-200/90"} overflow-hidden flex flex-col justify-between shadow-xs">
               <div>
                 <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden group">
                   <img
@@ -2249,9 +2422,18 @@
                     class="w-full h-full object-cover cursor-zoom-in transition duration-300 group-hover:scale-[1.02]"
                   />
 
-                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-900/80 text-white backdrop-blur-xs">
-                    ${escapeHtml(place.budget || "₱₱")}
-                  </span>
+                  <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-900/80 text-white backdrop-blur-xs">
+                      ${escapeHtml(place.budget || "₱₱")}
+                    </span>
+                    ${
+                      isLeader
+                        ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-500 text-white shadow-sm">
+                            🏆 ${tiedLeadersCount > 1 ? "Tied #1" : "#1 Top Pick"}
+                          </span>`
+                        : ""
+                    }
+                  </div>
 
                   <button
                     type="button"
@@ -2375,6 +2557,8 @@
 
       const totalVoters = Math.max(1, getUniqueVotersCount());
       const myKey = nameKey(currentVoterName);
+      const maxSlotVotes = Math.max(0, ...state.schedules.map((s) => s.votes?.length || 0));
+      const tiedSlotsCount = maxSlotVotes > 0 ? state.schedules.filter((s) => (s.votes?.length || 0) === maxSlotVotes).length : 0;
 
       if (!state.schedules.length) {
         grid.innerHTML = `
@@ -2402,17 +2586,27 @@
         .map((slot) => {
           const votes = Array.isArray(slot.votes) ? slot.votes : [];
           const voteCount = votes.length;
+          const isLeader = maxSlotVotes > 0 && voteCount === maxSlotVotes;
           const hasVoted = Boolean(myKey && votes.includes(myKey));
           const pct = Math.min(100, Math.round((voteCount / totalVoters) * 100));
           const mealBadgeClass = getMealBadgeClass(slot.mealLabel);
 
           return `
-            <div class="card-hover bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xs">
+            <div class="card-hover bg-white rounded-2xl border ${isLeader ? "border-indigo-300 ring-1 ring-indigo-200/70" : "border-slate-200/90"} p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xs">
               <div class="space-y-2">
                 <div class="flex items-start justify-between gap-2">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${mealBadgeClass}">
-                    ${escapeHtml(slot.mealLabel || "Dinner")}
-                  </span>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${mealBadgeClass}">
+                      ${escapeHtml(slot.mealLabel || "Dinner")}
+                    </span>
+                    ${
+                      isLeader
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-600 text-white">
+                            🏆 ${tiedSlotsCount > 1 ? "Tied #1" : "#1 Top Slot"}
+                          </span>`
+                        : ""
+                    }
+                  </div>
 
                   <button
                     type="button"
@@ -2586,6 +2780,8 @@
     window.handleRoomSwitchSubmit = handleRoomSwitchSubmit;
     window.openVoterBreakdownModal = openVoterBreakdownModal;
     window.closeVoterBreakdownModal = closeVoterBreakdownModal;
+    window.openTiedLeadersModal = openTiedLeadersModal;
+    window.closeTiedLeadersModal = closeTiedLeadersModal;
     window.openPlaceModal = openPlaceModal;
     window.openEditPlaceModal = openEditPlaceModal;
     window.closePlaceModal = closePlaceModal;
